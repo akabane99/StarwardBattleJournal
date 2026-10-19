@@ -1,0 +1,13 @@
+const fs=require('fs'),path=require('path'),assert=require('assert'),vm=require('vm');
+const C=require('../android/assets/core.js');
+const demo=C.decode(fs.readFileSync(path.join(__dirname,'../android/assets/demo.json'),'utf8'));
+const copy=(uid,region,season)=>({...C.copy(demo),Uid:uid,Name:'同名账号',GameCode:region,SeasonCode:season,SeasonName:'S'+season});
+const a=copy('DEMO-A','XZY',14),a2=copy('DEMO-A','XZY',15),b=copy('DEMO-B','XZY',14),r=copy('DEMO-A','XZYJP',14),db={...C.empty(),Snapshots:[a,a2,b,r]};
+const next=C.removeSources(db,[C.key(a)]);assert.equal(next.Snapshots.length,3);assert(next.Snapshots.some(s=>s.SeasonCode===15));assert(next.Snapshots.some(s=>s.Uid==='DEMO-B'));assert(next.Snapshots.some(s=>s.GameCode==='XZYJP'));
+assert.equal(db.Snapshots.length,4);assert.throws(()=>C.removeSources(db,[]));assert.throws(()=>C.removeSources(db,[C.key(a),'missing']));
+assert.equal(C.removeSources(db,db.Snapshots.map(C.key)).Snapshots.length,0);
+const restored=C.importText(next,JSON.stringify({...C.empty(),Snapshots:[a]}),'test-restore').Data;assert.equal(restored.Snapshots.length,4);assert.equal(new Set(restored.Snapshots.map(C.key)).size,4);
+const context={window:{Android:{getLanguage:()=> 'ja'}},Android:{getLanguage:()=> 'ja'},document:{addEventListener:()=>{}}};vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(__dirname,'../android/assets/i18n.js'),'utf8'),context);const I=context.window.I18n;
+assert.equal(I.t('设置'),'設定');assert.equal(I.t('分析'),'分析');assert.equal(I.t('8 场 · 5 胜 / 3 负'),'8 戦 · 5 勝 / 3 敗');assert.equal(I.role({Id:'1',Name:'小玲'}),'シャオリン');assert.equal(I.role({Id:'54',Name:'蓓尔塔（朗基努斯）'}),'「ロンギヌス」ベータ');assert.equal(I.role({Id:'unknown',Name:'未收录角色'}),'未收录角色');
+assert.equal(a.Name,'同名账号');assert.equal(a.Battles[0].MyRoles[0].Name,demo.Battles[0].MyRoles[0].Name);
+console.log('PASS synthetic account/season/region isolation, deletion validation, recovery merging, empty data, Japanese units/roles and unchanged raw names.');

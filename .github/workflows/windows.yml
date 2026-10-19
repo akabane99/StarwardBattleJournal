@@ -1,0 +1,53 @@
+name: Windows build and synthetic-data tests
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - name: JavaScript synthetic-data tests
+        run: |
+          node ./tests/core-smoke.cjs
+          node ./tests/deletion-localization.cjs
+          node ./tests/ui-localization.cjs
+          node ./tests/import-tests.cjs
+          node ./tests/leaderboard-tests.cjs
+          node ./tests/overview-metrics.cjs
+          node ./tests/score-range.cjs
+          node ./tests/latest-overlap.cjs
+          node ./tests/backgrounds.cjs
+          node ./tests/native-fetch.cjs
+          node ./tests/official-transport.cjs
+          node ./tests/native-web.cjs
+          node ./tests/screen-insets.cjs
+      - name: Windows synthetic-data tests
+        shell: pwsh
+        run: |
+          ./tests/run-desktop.ps1
+          ./tests/run-accounts.ps1
+          ./tests/run-ui-localization.ps1
+          ./tests/run-leaderboard.ps1
+          ./tests/run-overview.ps1
+          ./tests/run-score-range.ps1
+          ./tests/run-refresh.ps1
+          ./tests/run-backgrounds.ps1
+      - name: Build Windows application
+        shell: pwsh
+        run: ./desktop/build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: starward-battle-journal-windows
+          path: artifacts/windows/starward-battle-journal/
+          if-no-files-found: error

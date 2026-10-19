@@ -16,7 +16,7 @@ using System.Windows.Forms;
 
 
 namespace XzyBattleStats {
-    public sealed class Role { public string Id; public string Name; public string Avatar; }
+    public sealed class Role { public string Id; public string Name; public string Avatar; [ScriptIgnore] public string DisplayName{get{return L10n.Role(Id,Name);}} }
     public sealed class Player {public string Uid="",Name="";public bool IsSelf;public List<Role> Roles=new List<Role>();public long? ScoreBefore,ScoreAfter,ExportDamage,Debarrass,BeatCnt,BeatedCnt,BeatFreidnCnt,BeatAwakeCnt,AliveCnt;public double? LockedDurationRatio;}
     public sealed class SnapshotArchive {public string Format="XZY-BattleArchive";public int Version=1;public List<Snapshot> Snapshots=new List<Snapshot>();}
     public sealed class Battle {

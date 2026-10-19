@@ -11,7 +11,7 @@ pwsh -File ./desktop/build.ps1
 pwsh -File ./tests/run-desktop.ps1
 ```
 
-成品为 `artifacts/windows/starward-battle-journal/`。完整打包该文件夹；角色头像和官网助手是必要资源。构建脚本只复制静态资源，不读取运行目录的战绩或浏览器数据。
+成品为 `artifacts/windows/starward-battle-journal/`。完整打包该文件夹；请保留头像、`backgrounds` 背景图片目录及官网助手。构建脚本只复制静态资源，不读取运行目录的战绩或浏览器数据。
 
 ## Android
 
@@ -42,6 +42,13 @@ pwsh -File ./android/build.ps1 `
 
 ```powershell
 node ./tests/core-smoke.cjs
+node ./tests/deletion-localization.cjs
+node ./tests/import-tests.cjs
+node ./tests/leaderboard-tests.cjs
+node ./tests/overview-metrics.cjs
+node ./tests/native-fetch.cjs
+pwsh -File ./tests/run-overview.ps1
+pwsh -File ./tests/run-leaderboard.ps1
 ```
 
 测试仅使用仓库内的合成演示数据，不调用官网、不需要登录。原开发目录中依赖真实战绩的测试、临时升级脚本及私有样本未加入仓库。
@@ -49,3 +56,13 @@ node ./tests/core-smoke.cjs
 ## 自动构建
 
 `.github/workflows/windows.yml` 在推送或 Pull Request 时执行合成数据测试并生成 Windows 构建产物，可在 GitHub Actions 的对应运行中下载。工作流不自动上传 Release，也不访问任何个人账号。
+
+
+账号删除与日文界面的 Windows 检查：`pwsh -File ./tests/run-accounts.ps1`。使用合成数据在独立临时目录测试删除、恢复、同名与跨区服隔离、空缓存、日文角色与头像。不会访问使用者的战绩目录。
+ 
+后台获取的 JVM 检查需要 JDK 17，并设置 JAVA_HOME 或传入路径：node ./tests/native-fetch.cjs /path/to/jdk。测试使用仓库内小型 JSON 与 Android 类型替身、合成战绩和模拟接口，检查生产获取引擎／索引与生产解码器，未运行真实 Android Service 或调用官网。APK 构建仍编译真实 SDK 类型。
+
+分数区间与日报测试：node ./tests/score-range.cjs；pwsh -File ./tests/run-score-range.ps1。覆盖战前分、边界、日期、模式、缺分对局、两端界面与字号。
+Android 构建脚本在签名前统一 ZIP 内资源路径为正斜杠，处理 Windows aapt2 生成反斜杠目录的情况。
+
+刷新方式检查：node ./tests/latest-overlap.cjs；pwsh -File ./tests/run-refresh.ps1；已有 native-fetch.cjs 同时检查原生快速获取引擎。测试覆盖独立模式、时间相同的跨页记录、空页边界、缺失／变化的边界、顺序异常回退与快速查询完成状态。

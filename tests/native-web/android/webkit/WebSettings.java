@@ -1,0 +1,1 @@
+package android.webkit;public class WebSettings {public static final int MIXED_CONTENT_NEVER_ALLOW=0;public void setJavaScriptEnabled(boolean b){}public void setDomStorageEnabled(boolean b){}public void setAllowFileAccess(boolean b){}public void setAllowContentAccess(boolean b){}public void setMixedContentMode(int n){}}

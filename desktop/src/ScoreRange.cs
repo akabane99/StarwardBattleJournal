@@ -1,0 +1,16 @@
+using System;using System.Collections.Generic;using System.Linq;using System.Windows.Forms;using System.Drawing;
+namespace XzyBattleStats {
+ sealed class ScoreRangeResult {public int Games,Wins,Excluded;public double Rate{get{return Games==0?0:100.0*Wins/Games;}}public Dictionary<int,ScoreRangeResult> ByMode=new Dictionary<int,ScoreRangeResult>();}
+ static class ScoreRangeStats {
+  public static long? Bound(string value){if(string.IsNullOrWhiteSpace(value))return null;long n;if(!System.Text.RegularExpressions.Regex.IsMatch(value.Trim(),@"^\d+$")||!long.TryParse(value.Trim(),out n)||n<0||n>1000000)throw new Exception(L10n.T("分数必须是 0 到 1000000 的整数。"));return n;}
+  public static ScoreRangeResult Calculate(IEnumerable<Battle> rows,int[] modes,DateTime? from,DateTime? to,long? min,long? max){if(min.HasValue&&max.HasValue&&min>max)throw new Exception(L10n.T("最低分不能高于最高分。"));if(from.HasValue&&to.HasValue&&from>to)throw new Exception(L10n.T("开始日期不能晚于结束日期。"));var all=rows.Where(b=>modes.Contains(b.Mode)&&(!from.HasValue||Date(b.Start)>=from.Value.Date)&&(!to.HasValue||Date(b.Start)<=to.Value.Date)).ToList();var known=all.Where(b=>b.DetailStatus=="ok"&&b.ScoreBefore.HasValue&&b.ScoreBefore>=0).ToList();var selected=known.Where(b=>(!min.HasValue||b.ScoreBefore>=min)&&(!max.HasValue||b.ScoreBefore<=max)).ToList();var result=new ScoreRangeResult{Games=selected.Count,Wins=selected.Count(b=>b.Result=="win"),Excluded=all.Count-known.Count};foreach(int mode in modes){var bs=selected.Where(b=>b.Mode==mode).ToList();result.ByMode[mode]=new ScoreRangeResult{Games=bs.Count,Wins=bs.Count(b=>b.Result=="win")};}return result;}
+  static DateTime Date(long seconds){return new DateTime(1970,1,1).AddSeconds(seconds).AddHours(8).Date;}
+ }
+ sealed partial class NativeForm {
+  readonly TextBox scoreMin=new TextBox{Width=90},scoreMax=new TextBox{Width=90};
+  readonly Label scoreRangeHelp=new OutlineLabel{Padding=new Padding(8)};
+  readonly Label scoreRangeResult=new OutlineLabel{Dock=DockStyle.Top,Height=46,Padding=new Padding(8),AutoSize=false};
+  void UpdateScoreRange(){try{var r=ScoreRangeStats.Calculate(data==null?new List<Battle>():data.Battles,ScoreModes(),dateFrom.Checked?(DateTime?)dateFrom.Value.Date:null,dateTo.Checked?(DateTime?)dateTo.Value.Date:null,ScoreRangeStats.Bound(scoreMin.Text),ScoreRangeStats.Bound(scoreMax.Text));scoreRangeResult.Text=L10n.T("区间合计：")+r.Games+L10n.T(" 场 · ")+r.Wins+L10n.T(" 胜 / ")+(r.Games-r.Wins)+L10n.T(" 负 · 胜率 ")+(r.Games==0?"—":r.Rate.ToString("0.0")+"%")+(ScoreModes().Length>1?Environment.NewLine+string.Join("；",r.ByMode.Select(x=>Stats.Label(x.Key)+"："+x.Value.Games+L10n.T(" 场 / ")+(x.Value.Games==0?"—":x.Value.Rate.ToString("0.0")+"%"))):"");scoreRangeHelp.Text=L10n.T("按本人战前天梯分统计，包含上下限；留空表示不限。使用当前账号、赛季、分数模式和日期范围；不会筛掉走势图或日报。缺少战前分的记录不计入区间，胜率为区间胜场 / 区间场次。")+Environment.NewLine+r.Excluded+L10n.T(" 场缺少战前分，未计入区间统计。");scoreRangeResult.Tag=r;}catch(Exception e){scoreRangeResult.Text=e.Message;scoreRangeResult.Tag=null;}FitScoreRange();}
+  void FitScoreRange(){if(scoreRangeResult.ClientSize.Width<=20)return;int h=TextRenderer.MeasureText(scoreRangeResult.Text,scoreRangeResult.Font,new Size(scoreRangeResult.ClientSize.Width-16,int.MaxValue),TextFormatFlags.WordBreak).Height+16;if(scoreRangeResult.Height!=h)scoreRangeResult.Height=h;}
+ }
+}

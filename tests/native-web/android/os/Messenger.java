@@ -1,0 +1,1 @@
+package android.os;public class Messenger {static class Binder implements IBinder {Handler h;Binder(Handler h){this.h=h;}}final Handler h;public Messenger(Handler h){this.h=h;}public Messenger(IBinder b){h=((Binder)b).h;}public IBinder getBinder(){return new Binder(h);}public void send(Message m)throws RemoteException{h.post(()->h.handleMessage(m));}}

@@ -1,0 +1,1 @@
+package android.os;import java.util.*;public class Bundle {Map<String,Object> map=new HashMap<>();public void putString(String k,String v){map.put(k,v);}public void putInt(String k,int v){map.put(k,v);}public String getString(String k,String d){return map.containsKey(k)?String.valueOf(map.get(k)):d;}public int getInt(String k){return map.containsKey(k)?(Integer)map.get(k):0;}}

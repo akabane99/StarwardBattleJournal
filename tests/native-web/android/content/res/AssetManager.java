@@ -1,0 +1,1 @@
+package android.content.res;import java.io.*;public class AssetManager {public static String folder;public InputStream open(String n)throws IOException{return new FileInputStream(new File(folder,n));}}

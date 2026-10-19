@@ -1,0 +1,61 @@
+# Build outputs and local SDK/tool downloads
+.build/
+artifacts/
+bin/
+obj/
+build/
+node_modules/
+.gradle/
+android-tools/
+.local/
+
+# Imported matches, browser profiles, session state and runtime caches
+data/
+log/
+logs/
+official-web/
+profiles/
+browser-profile/
+ui-settings.json
+leaderboards.json
+identity.json
+*.log
+*.tmp
+*.bak
+*.db
+*.sqlite*
+Cookies*
+Login Data*
+Local State
+
+# Signing material and secrets
+signing/
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+password*.txt
+*-password.txt
+.env
+.env.*
+!.env.example
+
+# Installers belong in GitHub Releases
+*.exe
+*.apk
+*.aab
+*.zip
+*.class
+*.dex
+*.jar
+
+# Editor and OS files
+.vs/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -21,8 +21,8 @@ git push -u origin main
 
 仓库保留源码，不提交 EXE、APK、SDK 或浏览器资料。创建 Release 后，上传以下现有安装包：
 
-- Windows：`星之翼战绩统计-v1.13.zip`
-- Android：`星之翼战绩分析-安卓-v1.13.apk`
+- Windows：`星之翼战绩统计-v1.20.zip`
+- Android：`星之翼战绩分析-安卓-v1.20.apk`
 
 这两个成品文件保存在整理目录的同级 `outputs` 目录。Android 与 PC 的后续版本号可以独立递增。源码构建方法见 [BUILD.md](BUILD.md)。
 

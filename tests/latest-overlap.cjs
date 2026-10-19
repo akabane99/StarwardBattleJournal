@@ -1,0 +1,16 @@
+const assert=require('assert/strict'),L=require('../android/assets/latest-overlap.js');
+const k=(id,mode,time)=>({Id:String(id),Mode:mode,Start:time,Result:'win',Damage:10,Kills:2,Deaths:1,Mvp:false});
+const row=(id,mode,time)=>({BattleId:String(id),BattleType:mode,StartTime:time,BattleResult:true,TotalDamage:10,BeatHeroNum:2,DeathHeroNum:1,IsMvp:false});
+const records=new Map([['long-1791612737000000122',k('long-1791612737000000122',22,100)],['other',k('other',12,200)]]);
+let b=new L.Boundary(records,22,1,1000,true);assert.equal(b.time,100);assert.equal(b.page([row('new',22,110),row('long-1791612737000000122',22,100)]),false);
+assert.equal(b.page([row('same-second-new',22,100),row('older',22,90)]),true);assert.equal(b.reached,true);
+b=new L.Boundary(records,22,1,1000,false);assert.equal(b.page([row('long-1791612737000000122',22,100),row('older',22,90)]),false);
+b=new L.Boundary(records,11,1,1000,true);assert.equal(b.enabled,false);
+b=new L.Boundary(records,22,1,1000,true);assert.equal(b.page([row('missing-marker',22,100),row('older',22,90)]),false);assert.equal(b.enabled,false);
+b=new L.Boundary(records,22,1,1000,true);const changed=row('long-1791612737000000122',22,100);changed.TotalDamage=99;assert.equal(b.page([changed,row('older',22,90)]),false);
+b=new L.Boundary(records,22,1,1000,true);assert.equal(b.page([row('older',22,90),row('long-1791612737000000122',22,100)]),false);assert.equal(b.enabled,false);
+b=new L.Boundary(records,22,1,1000,true);assert.equal(b.page([row('long-1791612737000000122',22,100)]),false);assert.equal(b.page([]),true);
+const tied=new Map([['a',k('a',22,100)],['b',k('b',22,100)]]);b=new L.Boundary(tied,22,1,1000,true);assert.equal(b.page([row('a',22,100)]),false);assert.equal(b.page([row('b',22,100),row('new-tie',22,100),row('old',22,99)]),true);
+b=new L.Boundary(records,22,101,1000,true);assert.equal(b.enabled,false);
+assert.equal(L.same(k('1',22,100),{...row('1',22,100),BattleResult:'invalid'}),false);
+console.log('PASS latest overlap: per-mode boundaries, long IDs, inclusive timestamp ties across pages, all latest anchors, incomplete/changed anchors, missing marker/order fallbacks and full mode.');

@@ -62,7 +62,7 @@ namespace XzyBattleStats {
             // Decode and validate every selected file and prepare every account/season before writing.
             var inputs=paths.SelectMany(path=>Stats.DecodeMany(path).Select(s=>{Merge.Source(s,path);return s;})).ToList();
             var groups=inputs.GroupBy(Merge.Key).ToList();var existing=new List<Snapshot>();
-            if(Directory.Exists(folder))foreach(string file in Directory.GetFiles(folder,"*.json")){try{existing.Add(Storage.Load(file));}catch(Exception ex){throw new Exception("本机缓存无法读取："+Path.GetFileName(file)+"。未保存本次导入。"+ex.Message);}}
+            if(Directory.Exists(folder))foreach(string file in Directory.GetFiles(folder,"*.json")){try{existing.AddRange(Stats.DecodeMany(file));}catch(Exception ex){throw new Exception("本机缓存无法读取："+Path.GetFileName(file)+"。未保存本次导入。"+L10n.T(ex.Message));}}
             var plans=new List<Plan>();
             foreach(var group in groups){Snapshot previous=null;foreach(var s in existing.Where(s=>Merge.Key(s)==group.Key))previous=Merge.Combine(previous,s).Data;
                 Snapshot batch=null;foreach(var s in group)batch=Merge.Combine(batch,s).Data;

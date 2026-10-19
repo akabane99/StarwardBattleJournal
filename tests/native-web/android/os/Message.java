@@ -1,0 +1,1 @@
+package android.os;public class Message {public int what,sendingUid=1000;public Messenger replyTo;Bundle data;public static Message obtain(Object unused,int what){Message m=new Message();m.what=what;return m;}public void setData(Bundle b){data=b;}public Bundle getData(){return data;}}

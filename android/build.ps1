@@ -1,4 +1,4 @@
-param(
+﻿param(
  [string]$SdkPath=$env:ANDROID_SDK_ROOT,
  [string]$JdkPath=$env:JAVA_HOME,
  [string]$BuildToolsPath,
@@ -31,15 +31,31 @@ $sources=Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src') -Filter '*.j
 & (Join-Path $JdkPath 'bin/jar.exe') cf (Join-Path $build 'classes.jar') -C (Join-Path $build 'classes') .; Check-Exit
 & (Join-Path $JdkPath 'bin/java.exe') -cp (Join-Path $BuildToolsPath 'lib/d8.jar') com.android.tools.r8.D8 --min-api 26 --lib $androidJar --output (Join-Path $build 'dex') (Join-Path $build 'classes.jar'); Check-Exit
 Copy-Item -LiteralPath (Join-Path $build 'base.apk') -Destination (Join-Path $build 'unsigned.apk')
+Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip=[IO.Compression.ZipFile]::Open((Join-Path $build 'unsigned.apk'),[IO.Compression.ZipArchiveMode]::Update)
-try{[IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,(Join-Path $build 'dex/classes.dex'),'classes.dex',[IO.Compression.CompressionLevel]::Optimal) | Out-Null}finally{$zip.Dispose()}
+try{
+ # Some Windows aapt2 versions emit asset entries with backslashes. Android expects '/'.
+ foreach($entry in @($zip.Entries | Where-Object {$_.FullName.Contains('\')})){
+  $normalized=$entry.FullName.Replace('\','/')
+  if($zip.GetEntry($normalized)){throw ('Duplicate normalized APK entry: '+$normalized)}
+  $next=$zip.CreateEntry($normalized,[IO.Compression.CompressionLevel]::Optimal)
+  $input=$entry.Open();$output=$next.Open()
+  try{$input.CopyTo($output)}finally{$input.Dispose();$output.Dispose()}
+  $entry.Delete()
+ }
+ [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip,(Join-Path $build 'dex/classes.dex'),'classes.dex',[IO.Compression.CompressionLevel]::Optimal) | Out-Null
+}finally{$zip.Dispose()}
 $unsigned=Join-Path $out 'starward-battle-journal-unsigned.apk'
 & (Join-Path $BuildToolsPath 'zipalign.exe') -f -p 4 (Join-Path $build 'unsigned.apk') $unsigned; Check-Exit
 if($Keystore){
- if(-not $KeyPasswordFile){$KeyPasswordFile=$StorePasswordFile}
  $signed=Join-Path $out 'starward-battle-journal.apk'
- & (Join-Path $JdkPath 'bin/java.exe') -jar (Join-Path $BuildToolsPath 'lib/apksigner.jar') sign --ks $Keystore --ks-key-alias $KeyAlias --ks-pass ('file:'+$StorePasswordFile) --key-pass ('file:'+$KeyPasswordFile) --out $signed $unsigned; Check-Exit
+ $signArgs=@('-jar',(Join-Path $BuildToolsPath 'lib/apksigner.jar'),'sign','--ks',$Keystore,'--ks-key-alias',$KeyAlias,'--ks-pass',('file:'+$StorePasswordFile))
+ # apksigner reuses password-file readers. Reading the same one-line file twice reaches EOF.
+ # When both passwords share a file, allow the key password to default to the store password.
+ if($KeyPasswordFile -and ((Resolve-Path -LiteralPath $KeyPasswordFile).Path -ine (Resolve-Path -LiteralPath $StorePasswordFile).Path)){$signArgs+=@('--key-pass',('file:'+$KeyPasswordFile))}
+ $signArgs+=@('--out',$signed,$unsigned)
+ & (Join-Path $JdkPath 'bin/java.exe') @signArgs; Check-Exit
  & (Join-Path $JdkPath 'bin/java.exe') -jar (Join-Path $BuildToolsPath 'lib/apksigner.jar') verify --verbose $signed; Check-Exit
  Write-Output ('Signed Android APK: '+$signed)
 }else{Write-Output ('Unsigned APK (sign before installing): '+$unsigned)}

@@ -1,0 +1,8 @@
+(function(root){'use strict';
+function same(k,r){return k.Mode===Number(r.BattleType)&&k.Start===Number(r.StartTime)&&[true,false,1,0,'1','0','true','false'].includes(r.BattleResult)&&k.Result===([true,1,'1','true'].includes(r.BattleResult)?'win':'loss')&&k.Damage===Number(r.TotalDamage||0)&&k.Kills===Number(r.BeatHeroNum||0)&&k.Deaths===Number(r.DeathHeroNum||0)&&k.Mvp===[true,1,'1','true'].includes(r.IsMvp);}
+class Boundary {
+ constructor(known,mode,start,end,requested){this.time=0;this.previous=Infinity;this.anchors=new Map();this.found=new Set();this.enabled=false;this.reached=false;this.fallback='';if(!requested)return;const rows=[...known.values()].filter(k=>k.Mode===mode&&k.Start>=start&&k.Start<=end);this.time=rows.reduce((n,r)=>Math.max(n,r.Start),0);this.anchors=new Map(rows.filter(k=>k.Start===this.time).map(k=>[String(k.Id),k]));this.enabled=this.time>0&&this.anchors.size>0;if(!this.enabled)this.fallback='没有本地记录，完整扫描';}
+ page(rows){if(!this.enabled)return false;if(!rows.length){this.reached=this.found.size===this.anchors.size;return this.reached;}let last=this.previous;for(const r of rows){const t=Number(r.StartTime);if(t>last){this.enabled=false;this.fallback='官网列表顺序异常，完整扫描';return false;}last=t;}this.previous=last;for(const r of rows){const anchor=this.anchors.get(String(r.BattleId));if(anchor&&same(anchor,r))this.found.add(String(r.BattleId));}if(last<this.time){if(this.found.size===this.anchors.size){this.reached=true;return true;}this.enabled=false;this.fallback='未找到本地最新记录重合，完整扫描';}return false;}
+}
+root.LatestOverlap={Boundary,same};if(typeof module!=='undefined')module.exports=root.LatestOverlap;
+})(typeof window==='undefined'?globalThis:window);

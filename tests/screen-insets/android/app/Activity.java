@@ -1,0 +1,1 @@
+package android.app;import android.view.*;public class Activity {public final Window window=new Window();public View content;public Window getWindow(){return window;}public void setContentView(View value){content=value;content.root=window.decor.root;window.decor.host=value;}}

@@ -39,7 +39,9 @@ header{padding:10px 10px 8px}header h1{margin:3px 0}main{padding:6px}.panel{padd
 
 .detailTeams{display:grid;grid-template-columns:1fr 1fr;gap:.5em;margin-top:.7em}.detailSide{padding:.65em;min-width:0;border-radius:.5em}.detailSide h4{margin:0 0 .6em}.detailPerson{padding:.6em 0;border-top:1px solid var(--border,#d5e0e6)}.detailMetrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55em;margin:.6em 0}.detailMetrics div{min-width:0}.detailMetrics dt{color:var(--muted,#617487)}.detailMetrics dd{margin:0;font-weight:700}.detailNote{padding:.6em 0;opacity:.75}
 
-.recordEncounter{font-size:.86em;color:var(--muted);padding:.25em 0 .55em;line-height:1.45;overflow-wrap:anywhere}
+.recordFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:5px}.recordFilters label{min-width:0;font-size:calc(10px * var(--font-scale,1));margin:0}.recordFilters select{width:100%;min-width:0}.recordFilterStatus{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-size:calc(10px * var(--font-scale,1));color:var(--muted)}.recordFilterStatus button{padding:2px 6px;min-height:24px}
+/* Compact rows keep all four scores visible; full names and combat stats remain in details. */
+.battleRecord{padding:4px 0}.recordHeader{margin-bottom:3px;gap:3px;font-size:calc(9px * var(--font-scale,1))}.recordMatch{grid-template-columns:minmax(0,1fr) minmax(48px,.55fr) minmax(0,1fr);gap:4px}.recordTeam{padding:3px}.recordSideLabel{font-size:calc(10px * var(--font-scale,1));margin-bottom:2px;line-height:1.1}.recordPerson{display:flex;align-items:center;gap:3px;min-height:52px}.recordPerson+.recordPerson{margin-top:2px;padding-top:2px}.recordPortraits{display:flex;flex-direction:column;gap:2px;flex-shrink:0}.recordPortraits .avatarWrap{width:36px;height:36px}.recordPersonText{min-width:0;flex:1;line-height:1.12}.recordPersonText .recordPlayerLabel{font-size:calc(10px * var(--font-scale,1));margin:0;overflow-wrap:anywhere}.recordPersonText .recordPlayerName{font-size:calc(10px * var(--font-scale,1));margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.recordPersonText .recordPlayerScore{font-size:calc(11px * var(--font-scale,1));margin-top:1px}.recordOutcome{gap:2px}.recordResult,.recordDelta{font-size:calc(14px * var(--font-scale,1))}.recordScoreRange{font-size:calc(9px * var(--font-scale,1))}.recordMvp{padding:1px 3px;font-size:calc(9px * var(--font-scale,1))}.recordDetails{margin-top:1px;line-height:1.2}.recordDetails summary{min-height:20px;display:list-item}
 
 .rolePerformanceRow,.rolePerformanceHeader{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr);gap:.65em;align-items:center}.rolePerformanceRow>*{min-width:0;overflow-wrap:anywhere}.roleCount .stats{flex-direction:column;gap:.2em;margin:0}.roleNetScore strong{font-size:1.25em;display:block}.roleNetScore .small{margin-top:.3em}.rolePerformanceHeader{padding:.6em 0;color:var(--muted)}
 
@@ -62,6 +64,8 @@ body{padding-top:var(--top-controls-height)}
 .topControls #account{font-size:calc(10px * var(--font-scale,1));line-height:1.2;margin:2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .topControls .two{gap:6px}
 :root[data-theme="dark"] .topControls{box-shadow:0 3px 12px #00000040}
+/* A landscape keyboard or a small multi-window view must leave room for the fixed menu. */
+@media(max-height:320px){.topControls{position:relative}body{padding-top:0}html{scroll-padding-top:6px}}
 
 .helpDisclosure{margin:6px 0;font-size:calc(11px * var(--font-scale,1));line-height:1.6}
 .helpDisclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;list-style:none;cursor:pointer;color:var(--muted)}
@@ -81,3 +85,34 @@ body{padding-top:var(--top-controls-height)}
 .ladderEncounter{color:var(--ink)}.ladderScore{display:flex;flex-direction:column;gap:3px;text-align:right;overflow-wrap:anywhere}
 .ladderScore>b{font-size:1.25em;color:#286eac}:root[data-theme="dark"] .ladderScore>b{color:#8dc7ff}
 #rankRefresh{margin-top:6px}
+
+.importNotice{display:flex;gap:8px;align-items:center;margin-top:4px;min-width:0;font-size:.9em;color:var(--muted)}.importNotice[hidden]{display:none}.importNotice span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.importNotice progress{width:50px;height:6px;flex:none;accent-color:var(--green)}
+
+.kpi{min-width:0}.kpi strong{white-space:nowrap;font-variant-numeric:tabular-nums}
+
+.rangeResult{white-space:pre-line;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;margin:8px 0}
+
+/* A fixed, noninteractive layer avoids WebView background-attachment issues. */
+:root{--text-outline:rgba(255,255,255,.85)}:root[data-theme="dark"]{--text-outline:rgba(7,15,21,.95)}
+body,button,input,select,textarea{ text-shadow:-.45px 0 var(--text-outline),.45px 0 var(--text-outline),0 -.45px var(--text-outline),0 .45px var(--text-outline); }
+#scoreChart text{paint-order:stroke fill;stroke:var(--text-outline);stroke-width:.8px;stroke-linejoin:round}
+:root:not([data-background="none"])[data-background] body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--faction-base,#211d16) var(--faction-background) center/cover no-repeat}
+:root:not([data-background="none"])[data-background] body{isolation:isolate;background:transparent}
+:root{--light-surface-alpha:.7;--dark-surface-alpha:.7;--surface-alpha:var(--light-surface-alpha);--surface-rgb:255,255,255;--nav-rgb:240,245,239;--mine-rgb:240,246,250;--enemy-rgb:252,243,240}
+:root[data-theme="dark"]{--surface-alpha:var(--dark-surface-alpha);--surface-rgb:23,38,51;--nav-rgb:15,27,36;--mine-rgb:27,52,70;--enemy-rgb:60,43,50}
+:root:not([data-background="none"])[data-background] .panel:not(.topControls),:root:not([data-background="none"])[data-background] .kpi{background:rgba(var(--surface-rgb),var(--surface-alpha))}
+:root:not([data-background="none"])[data-background] nav.bottomNav{background:rgb(var(--nav-rgb))}
+:root:not([data-background="none"])[data-background] .recordMine{background:rgba(var(--mine-rgb),var(--surface-alpha))}
+:root:not([data-background="none"])[data-background] .recordEnemy{background:rgba(var(--enemy-rgb),var(--surface-alpha))}
+:root:not([data-background="none"])[data-background] button:not(.primary):not(.active),:root:not([data-background="none"])[data-background] input:not([type="range"]),:root:not([data-background="none"])[data-background] select{background:rgba(var(--surface-rgb),var(--surface-alpha))}
+.opacityControl{display:flex;align-items:center;gap:10px}.opacityControl input[type="range"]{flex:1;padding:0;min-height:32px;margin:0;accent-color:#286eac}.opacityControl output{width:4em;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+#backgroundPreview{display:block;max-width:100%;width:180px;height:300px;object-fit:cover;border-radius:8px;margin:8px auto}
+button.primary,nav .active,.modes .active{--text-outline:rgba(7,15,21,.9)}
+
+/* Fixed filters and navigation always cover content underneath them. */
+:root{--fixed-control-rgb:255,255,255}:root[data-theme="dark"]{--fixed-control-rgb:32,52,67}
+:root:not([data-background="none"])[data-background] .topControls button:not(.active):not(.primary),:root:not([data-background="none"])[data-background] .topControls select,:root:not([data-background="none"])[data-background] .topControls input,:root:not([data-background="none"])[data-background] nav.bottomNav button:not(.active){background:rgb(var(--fixed-control-rgb))}
+
+.operationProgress{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;font-size:calc(11px * var(--font-scale,1));line-height:1.35;padding:2px 2px 4px;color:var(--ink);cursor:pointer}.operationProgress>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.operationProgress progress{grid-column:1/-1;width:100%;height:4px;accent-color:#286eac}.operationProgress[hidden]{display:none}
+
+:root[data-theme="light"]{--faction-base:#f8f9fa}:root[data-theme="dark"]{--faction-base:#211d16}
