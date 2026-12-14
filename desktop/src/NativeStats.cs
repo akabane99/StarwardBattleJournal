@@ -12,7 +12,8 @@ namespace XzyBattleStats {
     sealed class Pair {public Role Mine,Enemy;public int Games,Wins;}
     sealed class TeamPair {public List<Role> Mine,Enemy;public int Games,Wins;}
     sealed class TeammateRole {public Role Role;public int Games,Wins;}
-    sealed class Teammate {public string Uid,Name,Basis,Identity,GameCode;public int Games,Wins;public string Roles;public List<TeammateRole> RoleRows=new List<TeammateRole>();}
+    sealed class Teammate {public string Uid,Name,Basis,Identity,GameCode;public int Games,Wins;public string Roles{get{return string.Join("；",RoleRows.Select(r=>r.Role.DisplayName+" "+r.Games+L10n.T(" 场 / ")+(100.0*r.Wins/r.Games).ToString("0.0")+"%"));}}
+        public List<TeammateRole> RoleRows=new List<TeammateRole>();}
     sealed class Choice {public string Id,Name;public override string ToString(){return Name;}}
     static class Stats {
         public static readonly int[] Modes={11,12,21,22};
@@ -43,11 +44,29 @@ namespace XzyBattleStats {
             }return map.Values.OrderByDescending(p=>p.Games).ThenBy(p=>TeamName(p.Mine)).ThenBy(p=>TeamName(p.Enemy)).ToList();
         }
         public static List<Teammate> Teammates(Snapshot s,int mode,string uid=""){
-            return s.Battles.Where(b=>(mode==0||b.Mode==mode)&&b.Mode>20&&b.DetailStatus=="ok"&&(!string.IsNullOrWhiteSpace(b.AllyUid)||!string.IsNullOrWhiteSpace(b.AllyName))&&MatchesMate(b,uid)).GroupBy(MateKey).Select(g=>new Teammate{Identity=g.Key,GameCode=g.First().ViewGameCode,Uid=g.First().AllyUid??"",Basis=!string.IsNullOrWhiteSpace(g.First().AllyUid)?"UID":L10n.T("昵称"),Name=g.OrderByDescending(b=>b.Start).Select(b=>b.AllyName).FirstOrDefault(n=>!string.IsNullOrWhiteSpace(n))??L10n.T("未知昵称"),Games=g.Count(),Wins=g.Count(b=>b.Result=="win"),RoleRows=g.SelectMany(b=>b.AllyRoles.Select(r=>new{Role=r,Win=b.Result=="win"})).GroupBy(x=>x.Role.Id).OrderByDescending(x=>x.Count()).Select(x=>new TeammateRole{Role=x.First().Role,Games=x.Count(),Wins=x.Count(y=>y.Win)}).ToList(),Roles=string.Join("；",g.SelectMany(b=>b.AllyRoles.Select(r=>new{Role=r,Win=b.Result=="win",Battle=b})).GroupBy(x=>x.Role.Id).OrderByDescending(x=>x.Count()).Select(x=>x.First().Role.DisplayName+" "+x.Count()+L10n.T(" 场 / ")+(100.0*x.Count(y=>y.Win)/x.Count()).ToString("0.0")+"%"))}).OrderByDescending(t=>t.Games).ThenBy(t=>t.Uid).ToList();
+            return s.Battles.Where(b=>(mode==0||b.Mode==mode)&&b.Mode>20&&b.DetailStatus=="ok"&&(!string.IsNullOrWhiteSpace(b.AllyUid)||!string.IsNullOrWhiteSpace(b.AllyName))&&MatchesMate(b,uid)).GroupBy(MateKey).Select(g=>new Teammate{Identity=g.Key,GameCode=g.First().ViewGameCode,Uid=g.First().AllyUid??"",Basis=!string.IsNullOrWhiteSpace(g.First().AllyUid)?"UID":L10n.T("昵称"),Name=g.OrderByDescending(b=>b.Start).Select(b=>b.AllyName).FirstOrDefault(n=>!string.IsNullOrWhiteSpace(n))??L10n.T("未知昵称"),Games=g.Count(),Wins=g.Count(b=>b.Result=="win"),RoleRows=g.SelectMany(b=>b.AllyRoles.Select(r=>new{Role=r,Win=b.Result=="win"})).GroupBy(x=>x.Role.Id).OrderByDescending(x=>x.Count()).Select(x=>new TeammateRole{Role=x.First().Role,Games=x.Count(),Wins=x.Count(y=>y.Win)}).ToList()}).OrderByDescending(t=>t.Games).ThenBy(t=>t.Uid).ToList();
         }
-        public static List<Snapshot> DecodeMany(string path){if(new FileInfo(path).Length>64*1024*1024)throw new Exception(L10n.T("数据文件超过 64 MB"));string text=File.ReadAllText(path);if(J.Str(J.Json.DeserializeObject(text),"Format")!="XZY-BattleArchive")return new List<Snapshot>{Decode(path)};var archive=J.Json.Deserialize<SnapshotArchive>(text);if(archive.Version!=1||archive.Snapshots==null||archive.Snapshots.Count>500)throw new Exception(L10n.T("备份格式无效"));foreach(var s in archive.Snapshots){Storage.Upgrade(s);Storage.Validate(s);Merge.Key(s);}return archive.Snapshots;}
+        static object ReadDocument(string path,string oversized){
+            if(new FileInfo(path).Length>64*1024*1024)throw new Exception(L10n.T(oversized));
+            return J.Json.DeserializeObject(File.ReadAllText(path));
+        }
+        public static List<Snapshot> DecodeMany(string path){
+            var obj=ReadDocument(path,"数据文件超过 64 MB");
+            if(J.Str(obj,"Format")!="XZY-BattleArchive")return new List<Snapshot>{DecodeSnapshot(obj)};
+            var archive=J.Json.ConvertToType<SnapshotArchive>(obj);
+            if(archive.Version!=1||archive.Snapshots==null||archive.Snapshots.Count>500)throw new Exception(L10n.T("备份格式无效"));
+            foreach(var s in archive.Snapshots){
+                Storage.PrepareSnapshot(s);
+                Merge.Key(s);
+            }
+            return archive.Snapshots;
+        }
         public static Snapshot Decode(string path){
-            if(new FileInfo(path).Length>64*1024*1024)throw new Exception(L10n.T("数据文件超过 64 MB。"));var obj=J.Json.DeserializeObject(File.ReadAllText(path));if(J.Str(obj,"Format")=="XZY-BattleStats")return Storage.Load(path);
+            return DecodeSnapshot(ReadDocument(path,"数据文件超过 64 MB。"));
+        }
+        static Snapshot DecodeSnapshot(object obj){
+            // Convert the parsed document directly. Raw exports use their own mapping below.
+            if(J.Str(obj,"Format")=="XZY-BattleStats")return Storage.PrepareSnapshot(J.Json.ConvertToType<Snapshot>(obj));
             if(J.Str(obj,"Format")!="XZY-RawBattleStats"||(int)J.Number(obj,"Version",0)!=1)throw new Exception(L10n.T("请选择官网导出助手或本程序导出的战绩 JSON。"));
             var s=new Snapshot{Uid=J.Str(obj,"Uid"),Name=J.Str(obj,"Name"),GameCode=J.Str(obj,"GameCode"),SeasonCode=(int)J.Number(obj,"SeasonCode",0),SeasonName=J.Str(obj,"SeasonName"),SeasonStart=J.Number(obj,"SeasonStart",0),SeasonEnd=J.Number(obj,"SeasonEnd",0),DataAsOf=J.Number(obj,"DataAsOf",0),ListComplete=J.Bool(J.Get(obj,"ListComplete")),OfficialSummary=J.Get(obj,"OfficialSummary"),ListAudit=J.Get(obj,"ListAudit")};
             if(J.Get(obj,"Warnings")!=null)s.Warnings=J.List(J.Get(obj,"Warnings")).Select(J.Text).ToList();var catalog=new Dictionary<string,Role>();Parse.Catalog(J.Get(obj,"Roles"),catalog,0);
@@ -63,7 +82,7 @@ namespace XzyBattleStats {
         Snapshot data;int mode=22;readonly Dictionary<int,Button> buttons=new Dictionary<int,Button>();
         readonly Label heading=new OutlineLabel(),account=new OutlineLabel(),scope=new OutlineLabel(),metrics=new OutlineLabel(),definition=new OutlineLabel(),status=new OutlineLabel();
         readonly TextBox warnings=new TextBox{Multiline=true,ReadOnly=true,ScrollBars=ScrollBars.Vertical,BackColor=Color.FromArgb(255,248,229),BorderStyle=BorderStyle.FixedSingle,Dock=DockStyle.Fill};
-        readonly DataGridView roles=Grid(),pairs=Grid(),battles=Grid();readonly ComboBox mine=new OutlineComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=220},pairEnemy=new OutlineComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=220};readonly NumericUpDown minimum=new NumericUpDown{Minimum=1,Maximum=10000,Value=1,Width=70};
+        readonly DataGridView roles=Grid(),pairs=Grid();readonly ComboBox mine=new OutlineComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=220},pairEnemy=new OutlineComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=220};readonly NumericUpDown minimum=new NumericUpDown{Minimum=1,Maximum=10000,Value=1,Width=70};
         readonly DataGridView teamOverall=Grid(),teamPairs=Grid(),teammates=Grid(),mateRoles=Grid();
         readonly Label mateRoleName=new OutlineLabel{Dock=DockStyle.Top,Height=34,Padding=new Padding(6),AutoEllipsis=true,UseMnemonic=false};FoldPanel mateRoleFold;bool bindingMateRows;DataTable mateSourceTable;List<Teammate> mateDisplayRows=new List<Teammate>();
         readonly ComboBox teamMine=new OutlineComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=130},teamAlly=new OutlineComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Width=130};
@@ -74,12 +93,14 @@ namespace XzyBattleStats {
         static DataGridView Grid(){return new OutlineGrid{Dock=DockStyle.Fill,ReadOnly=true,AllowUserToAddRows=false,AllowUserToDeleteRows=false,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,RowHeadersVisible=false,BackgroundColor=Color.White,BorderStyle=BorderStyle.None,SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false,AutoSizeRowsMode=DataGridViewAutoSizeRowsMode.AllCells,DefaultCellStyle=new DataGridViewCellStyle{WrapMode=DataGridViewTriState.True,Padding=new Padding(4)},ColumnHeadersDefaultCellStyle=new DataGridViewCellStyle{BackColor=Color.FromArgb(239,244,250),ForeColor=Color.FromArgb(31,48,70),Padding=new Padding(4)},EnableHeadersVisualStyles=false,ColumnHeadersHeightSizeMode=DataGridViewColumnHeadersHeightSizeMode.AutoSize};}
         Button Action(string label,Action action){var b=new OutlineButton{Text=label,AutoSize=true,Height=36,Padding=new Padding(10,4,10,4),FlatStyle=FlatStyle.Flat,BackColor=Color.White};b.Click+=delegate{try{action();}catch(Exception ex){MessageBox.Show(this,L10n.T(ex.Message),L10n.T("操作未完成"),MessageBoxButtons.OK,MessageBoxIcon.Information);}};return b;}
         public NativeForm(bool p,string png,string fixture){
-            preview=p;previewPath=png;AutoScaleMode=AutoScaleMode.None;Text=L10n.T("星之翼")+" · "+L10n.T("赛季战绩分析")+" v1.38";ClientSize=new Size(1280,900);MinimumSize=new Size(1080,680);Font=new Font("Microsoft YaHei UI",10);BackColor=Color.FromArgb(243,246,250);StartPosition=FormStartPosition.CenterScreen;var area=Screen.PrimaryScreen.WorkingArea;ClientSize=new Size(Math.Min(area.Width-48,1280),Math.Max(641,Math.Min(900,area.Height-80)));
+            preview=p;previewPath=png;AutoScaleMode=AutoScaleMode.None;Text=L10n.T("星之翼")+" · "+L10n.T("赛季战绩分析")+" v"+JournalRelease.Current;ClientSize=new Size(1280,900);MinimumSize=new Size(1080,680);Font=new Font("Microsoft YaHei UI",10);BackColor=Color.FromArgb(243,246,250);StartPosition=FormStartPosition.CenterScreen;var area=Screen.PrimaryScreen.WorkingArea;ClientSize=new Size(Math.Min(area.Width-48,1280),Math.Max(641,Math.Min(900,area.Height-80)));
             try{Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);}catch{}
             var tabs=BuildModernUi();
-            mine.SelectedIndexChanged+=delegate{RenderPairs();};pairEnemy.SelectedIndexChanged+=delegate{RenderPairs();};minimum.ValueChanged+=delegate{RenderPairs();};
+            mine.SelectedIndexChanged+=delegate{if(!updatingFilters)RenderPairs();};pairEnemy.SelectedIndexChanged+=delegate{if(!updatingFilters)RenderPairs();};minimum.ValueChanged+=delegate{RenderPairs();};
             teamMine.SelectedIndexChanged+=delegate{if(!updatingFilters)RenderTeams();};teamAlly.SelectedIndexChanged+=delegate{if(!updatingFilters)RenderTeams();};teamUid.SelectedIndexChanged+=delegate{if(!updatingFilters)RenderTeams();};teamMinimum.ValueChanged+=delegate{RenderTeams();};mateUid.TextChanged+=delegate{RenderMates();};
-            if(preview&&File.Exists(fixture)){data=Stats.Decode(fixture);if(previewPath.Contains("跨赛季")){var other=J.Json.Deserialize<Snapshot>(J.Json.Serialize(data));other.Uid="DEMO-ACCOUNT-2";other.Name=L10n.T("演示账号二");data=Aggregation.Create(new[]{data,other});}}if(!preview){try{data=ReadSources().FirstOrDefault(snap=>!snap.Demo);}catch{}}LoadSettings();Render();StartOfficialPolling();FormClosed+=delegate{if(refreshCancellation!=null)refreshCancellation.Cancel();};Shown+=delegate{if(preview){Application.DoEvents();tabs.SelectedIndex=previewPath.Contains("排行榜")?6:previewPath.Contains("对手")?4:previewPath.Contains("角色")||previewPath.Contains("概览")||previewPath.Contains("分数")?0:previewPath.Contains("逐场")?1:previewPath.Contains("队友")?3:2;ApplyAppearance();if(previewPath.Contains("分数"))overviewScroll.AutoScrollPosition=new Point(0,overviewScores.Top);if(previewPath.Contains("详情")){using(var d=BattleDetailForm(data.Battles.First(b=>b.Mode==22))){d.StartPosition=FormStartPosition.Manual;d.Location=new Point(-32000,-32000);d.ShowInTaskbar=false;d.Show();d.PerformLayout();Application.DoEvents();using(var image=new Bitmap(d.Width,d.Height)){d.DrawToBitmap(image,new Rectangle(0,0,d.Width,d.Height));image.Save(previewPath);}d.Close();}Close();return;}using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save(previewPath);}Close();}};
+            if(preview&&File.Exists(fixture)){data=Stats.Decode(fixture);if(previewPath.Contains("跨赛季")){var other=J.Json.Deserialize<Snapshot>(J.Json.Serialize(data));other.Uid="DEMO-ACCOUNT-2";other.Name=L10n.T("演示账号二");data=Aggregation.Create(new[]{data,other});}}LoadSettings();
+            RenderWithSources(preview?SourceUpdate.Reload:SourceUpdate.Startup);
+            StartOfficialPolling();FormClosed+=delegate{if(refreshCancellation!=null)refreshCancellation.Cancel();};Shown+=delegate{if(preview){Application.DoEvents();tabs.SelectedIndex=previewPath.Contains("排行榜")?6:previewPath.Contains("对手")?4:previewPath.Contains("角色")||previewPath.Contains("概览")||previewPath.Contains("分数")?0:previewPath.Contains("逐场")?1:previewPath.Contains("队友")?3:2;ApplyAppearance();if(previewPath.Contains("分数"))overviewScroll.AutoScrollPosition=new Point(0,overviewScores.Top);if(previewPath.Contains("详情")){using(var d=BattleDetailForm(data.Battles.First(b=>b.Mode==22))){d.StartPosition=FormStartPosition.Manual;d.Location=new Point(-32000,-32000);d.ShowInTaskbar=false;d.Show();d.PerformLayout();Application.DoEvents();using(var image=new Bitmap(d.Width,d.Height)){d.DrawToBitmap(image,new Rectangle(0,0,d.Width,d.Height));image.Save(previewPath);}d.Close();}Close();return;}using(var bmp=new Bitmap(Width,Height)){DrawToBitmap(bmp,new Rectangle(0,0,Width,Height));bmp.Save(previewPath);}Close();}};
         }
         static Label FilterLabel(string text){return new OutlineLabel{Text=text,AutoSize=true,Padding=new Padding(0,5,0,0)};}
         TabPage TeamPage(){
@@ -100,7 +121,7 @@ namespace XzyBattleStats {
         void Import(bool cache=false){using(var d=new OpenFileDialog{Filter="战绩 JSON|*.json",Title=cache?L10n.T("打开已保存的赛季（不修改文件）"):L10n.T("选择一次或多次导出的 JSON，同账号同赛季自动合并"),Multiselect=!cache,InitialDirectory=cache?Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"data"):null}){
             if(d.ShowDialog(this)!=DialogResult.OK)return;
             if(cache){data=Stats.Decode(d.FileName);Render();return;}
-            var results=Archive.Import(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"data"),d.FileNames);data=results.Last().Data;Render();status.Text=L10n.T("已合并并保存；下次导入将继续累积。");
+            var results=ImportLocal(d.FileNames);data=results.Last().Data;Render();status.Text=L10n.T("已合并并保存；下次导入将继续累积。");
             MessageBox.Show(this,string.Join(Environment.NewLine+Environment.NewLine,results.Select(r=>r.Description()))+(results.Count>1?Environment.NewLine+L10n.T("各账号、区服和赛季分别保存；当前显示最后一个。"):""),L10n.T("导入合并完成"),MessageBoxButtons.OK,MessageBoxIcon.Information);
         }}
         void RequireData(){if(data==null)throw new Exception(L10n.T("请先导入战绩。"));}
@@ -108,19 +129,74 @@ namespace XzyBattleStats {
         void ExportCsv(int kind){RequireData();var snapshot=data;bool all=mode==0;string label=kind==0?L10n.T("四模式角色对位"):kind==1?L10n.T("队伍组合"):kind==2?L10n.T("队友战绩"):L10n.T("对手战绩");BeginExport(L10n.T("星之翼-")+J.SafeName(snapshot.SeasonName)+"-"+label+".csv",false,()=>kind==0?Stats.Csv(snapshot,all):kind==1?Stats.TeamCsv(snapshot,all):kind==2?Stats.TeammateCsv(snapshot,all):OpponentStats.Csv(snapshot,all));}
         static string Rate(int wins,int games){return games==0?"—":(100.0*wins/games).ToString("0.0")+"%";}
         static string Beijing(long unix){return new DateTime(1970,1,1).AddSeconds(unix).AddHours(8).ToString("yyyy-MM-dd HH:mm");}
-        void Render(){
-            FillModernSources();SyncRankMode();
+        void Render(){RenderWithSources(SourceUpdate.Reload);}
+        void RenderWithSources(SourceUpdate update){
+            status.Text=L10n.T("当前显示 ")+Stats.Label(mode);
+            FillModernSources(update);SyncRankMode();
             heading.Text=(data==null?L10n.T("赛季战绩"):data.SeasonName)+" / "+Stats.Label(mode);account.Text=data==null?L10n.T("先在官网选择当前或历史赛季导出，再导入本机统计。"):(data.Demo?L10n.T("演示数据 · 不是你的战绩　"):"")+(data.IsAggregate?data.Name+" · "+data.ViewSources.Count+L10n.T(" 个账号赛季 · 按账号记录累计"):data.Name+"\nUID "+data.Uid);
             foreach(var kv in buttons){kv.Value.BackColor=kv.Key==mode?Color.FromArgb(40,106,195):Color.FromArgb(23,43,69);kv.Value.Text=Stats.Label(kv.Key)+(data==null?"":"  "+data.Battles.Count(b=>kv.Key==0||b.Mode==kv.Key)+L10n.T(" 场"));}
-            var list=data==null?new List<Battle>():data.Battles.Where(b=>(mode==0||b.Mode==mode)).OrderByDescending(b=>b.Start).ToList();int wins=list.Count(b=>b.Result=="win"),ok=list.Count(b=>b.DetailStatus=="ok");metrics.Text=L10n.T("已取得场次 ")+(data==null?"—":list.Count.ToString())+L10n.T("    胜 / 负 / 胜率 ")+wins+" / "+(list.Count-wins)+" / "+Rate(wins,list.Count)+L10n.T("    当前天梯分 ")+OverviewMetrics.Current(data,mode)+"    MVP "+list.Count(b=>b.Mvp);
+            // A data refresh can change a snapshot in place, so always invalidate all dependent views.
+            renderedPages.Clear();
+            gameColumns.Clear();
+            modeRows=null;
+            modeMates=null;
+            recordOwners=null;
+            recordsCanvas.Rows=new List<Battle>();
+            RenderCurrentPage();
+            if(modernTabs.SelectedIndex==0)UpdateOverviewLayout();
+        }
+        readonly HashSet<int> renderedPages=new HashSet<int>();
+        List<Battle> modeRows;
+        List<Teammate> modeMates;
+        List<Battle> ModeRows(){
+            if(modeRows==null)modeRows=data==null?new List<Battle>():data.Battles.Where(b=>mode==0||b.Mode==mode).OrderByDescending(b=>b.Start).ToList();
+            return modeRows;
+        }
+        List<Teammate> ModeMates(){
+            if(modeMates==null)modeMates=data==null||(mode>0&&mode<20)?new List<Teammate>():Stats.Teammates(data,mode);
+            return modeMates;
+        }
+        void RenderCurrentPage(){
+            int page=modernTabs.SelectedIndex;
+            if(!settingsReady||page<0||renderedPages.Contains(page))return;
+            switch(page){
+                case 0: RenderOverview(ModeRows());break;
+                case 1: UpdateRecords();break;
+                case 2:
+                    updatingFilters=true;
+                    try{
+                        var list=ModeRows();
+                        FillChoices(teamMine,list.SelectMany(b=>b.MyRoles));
+                        FillChoices(teamAlly,list.SelectMany(b=>b.AllyRoles));
+                        FillMateChoices(ModeMates());
+                    }finally{updatingFilters=false;}
+                    RenderTeams();break;
+                case 3: RenderMates();break;
+                case 4: RenderOpponents();break;
+                case 5: UpdatePairFilters(ModeRows());break;
+                case 6: RenderRank();break;
+                default: return;
+            }
+            renderedPages.Add(page);
+        }
+        void UpdatePairFilters(List<Battle> list){
+            var choices=list.Where(b=>b.DetailStatus=="ok").SelectMany(b=>b.MyRoles.GroupBy(r=>r.Id).Select(g=>g.First())).GroupBy(r=>r.Id).OrderByDescending(g=>g.Count());
+            updatingFilters=true;
+            try{
+                string selected=Chosen(mine);mine.Items.Clear();mine.Items.Add(new Choice{Id="",Name=L10n.T("全部角色")});foreach(var g in choices)mine.Items.Add(new Choice{Id=g.Key,Name=g.First().DisplayName});mine.SelectedIndex=0;for(int i=0;i<mine.Items.Count;i++)if(((Choice)mine.Items[i]).Id==selected)mine.SelectedIndex=i;FillChoices(pairEnemy,list.Where(b=>b.DetailStatus=="ok").SelectMany(b=>b.EnemyRoles));
+            }finally{updatingFilters=false;}
+            RenderPairs();
+        }
+        void RenderOverview(List<Battle> list){
+            int wins=list.Count(b=>b.Result=="win"),ok=list.Count(b=>b.DetailStatus=="ok");metrics.Text=L10n.T("已取得场次 ")+(data==null?"—":list.Count.ToString())+L10n.T("    胜 / 负 / 胜率 ")+wins+" / "+(list.Count-wins)+" / "+Rate(wins,list.Count)+L10n.T("    当前天梯分 ")+OverviewMetrics.Current(data,mode)+"    MVP "+list.Count(b=>b.Mvp);
             scope.Text=data==null?L10n.T("还没有战绩数据。"):L10n.T("截至 ")+Beijing(data.DataAsOf)+L10n.T("　最近查询分页：")+(data.ListComplete?L10n.T("已读完（不等于整季齐全）"):RefreshBrowser.LatestComplete(data)?L10n.T("快速刷新已完成（未回查旧记录）"):L10n.T("尚未读完"))+L10n.T("　本模式详情：")+ok+" / "+list.Count+L10n.T("　全部模式详情：")+data.Battles.Count(b=>b.DetailStatus=="ok")+" / "+data.Battles.Count+L10n.T("\n已累计保存 ")+data.Battles.Count+L10n.T(" 场；来源文件 ")+data.ImportSources.Count+L10n.T(" 份（同一文件重复导入不增加）。");
             definition.Text=mode==0?L10n.T("全部模式合计：总胜场 / 总场次；队伍组合与队友仅汇总两种 2v2 模式。"):mode<20?L10n.T("1v1：双方出战阵容角色共同出现时的整场胜率；每个角色每场计一次。队伍和队友统计适用于 2v2。"):L10n.T("2v2：个人对位仅用本人角色；队伍组合包括队友，A+B 与 B+A 合并，A+A 保留。各组合每场计一次。");
             var warn=data==null?new List<string>():data.Warnings.Where(w=>!w.StartsWith("[场数核对]")).ToList();if(data!=null){foreach(int m in new[]{12,22}.OrderBy(m=>m==mode?1:0))if(Stats.CoverageMismatch(data,m))warn.Insert(0,Stats.Coverage(data,m)+L10n.T("个人对位、队伍和队友统计只覆盖已取得记录。"));if(list.Count>0)warn.Add(L10n.T("本模式记录范围：")+Beijing(list.Min(b=>b.Start))+L10n.T(" 至 ")+Beijing(list.Max(b=>b.Start))+"。");}if(data!=null&&!data.ListComplete&&!RefreshBrowser.LatestComplete(data))warn.Insert(0,L10n.T("最近一次查询分页尚未读完；此前已保存记录仍保留在累计统计中。"));if(data!=null&&!string.IsNullOrWhiteSpace(data.MergeNote))warn.Add(L10n.T("最近合并：")+data.MergeNote);if(data!=null&&data.Demo)warn.Insert(0,L10n.T("界面演示数据，不是你的真实战绩。"));warnings.Text=warn.Count==0?L10n.T("缺少详情的对局仍计入总战绩，但不进入角色对位表。"):L10n.T("提示：")+string.Join(Environment.NewLine,warn.Select(w=>L10n.T(w)));warnings.ForeColor=warn.Count==0?Color.SlateGray:Color.DarkGoldenrod;
-            UpdateNewViews(list);var rt=new DataTable();rt.Columns.Add(mode<20?L10n.T("我的阵容角色"):L10n.T("我的角色"));rt.Columns.Add(L10n.T("场次"),typeof(int));rt.Columns.Add(L10n.T("胜"),typeof(int));rt.Columns.Add(L10n.T("负"),typeof(int));rt.Columns.Add(L10n.T("胜率"),typeof(double));rt.Columns.Add(L10n.T("天梯分净增减"),typeof(long));rt.Columns.Add(L10n.T("分数覆盖（有分数 / 天梯场次）"));rt.Columns.Add(L10n.T("头像"),typeof(System.Drawing.Image));
-            var roleList=list.Where(b=>b.DetailStatus=="ok").SelectMany(b=>b.MyRoles.GroupBy(r=>r.Id).Select(g=>g.First()).Select(r=>new{Role=r,Win=b.Result=="win",Battle=b})).GroupBy(x=>x.Role.Id).OrderByDescending(g=>g.Count()).ToList();foreach(var g in roleList){int n=g.Count(),w=g.Count(x=>x.Win);var score=RoleScoreStats.For(g.Select(x=>x.Battle));rt.Rows.Add(g.First().Role.DisplayName,n,w,n-w,100.0*w/n,score.Delta.HasValue?(object)score.Delta.Value:DBNull.Value,score.RankedGames==0?L10n.T("匹配不计"):score.Recorded+" / "+score.RankedGames,AvatarImages.Get(g.First().Role));}BindSorted(roles,rt,L10n.T("场次"));roles.Columns[mode<20?L10n.T("我的阵容角色"):L10n.T("我的角色")].HeaderText=L10n.T("角色");roles.Columns[L10n.T("分数覆盖（有分数 / 天梯场次）")].HeaderText=L10n.T("分数覆盖");roles.Columns[L10n.T("分数覆盖（有分数 / 天梯场次）")].ToolTipText=L10n.T("有分数记录的场数 / 天梯场次");foreach(DataGridViewColumn col in roles.Columns)if(col.Name!=L10n.T("头像"))col.FillWeight=col.Name==L10n.T("胜")||col.Name==L10n.T("负")?35:col.Name==L10n.T("场次")?55:col.Name==L10n.T("胜率")?60:col.Name==L10n.T("我的角色")||col.Name==L10n.T("我的阵容角色")?100:80;roles.Columns[L10n.T("天梯分净增减")].DefaultCellStyle.Format="+0;-0;0";roles.Columns[L10n.T("天梯分净增减")].DefaultCellStyle.NullValue=L10n.T("未记录");foreach(DataGridViewRow row in roles.Rows)row.Cells[L10n.T("天梯分净增减")].Style.NullValue=Convert.ToString(row.Cells[L10n.T("分数覆盖（有分数 / 天梯场次）")].Value)==L10n.T("匹配不计")?"—":L10n.T("未记录");
-            string selected=mine.SelectedItem is Choice?((Choice)mine.SelectedItem).Id:"";mine.Items.Clear();mine.Items.Add(new Choice{Id="",Name=L10n.T("全部角色")});foreach(var g in roleList)mine.Items.Add(new Choice{Id=g.Key,Name=g.First().Role.DisplayName});mine.SelectedIndex=0;for(int i=0;i<mine.Items.Count;i++)if(((Choice)mine.Items[i]).Id==selected)mine.SelectedIndex=i;FillChoices(pairEnemy,list.Where(b=>b.DetailStatus=="ok").SelectMany(b=>b.EnemyRoles));RenderPairs();
-            updatingFilters=true;FillChoices(teamMine,list.SelectMany(b=>b.MyRoles));FillChoices(teamAlly,list.SelectMany(b=>b.AllyRoles));FillMateChoices();updatingFilters=false;RenderTeams();RenderMates();RenderOpponents();
-            var bt=new DataTable();foreach(string col in new[]{L10n.T("时间（北京时间）"),L10n.T("结果"),L10n.T("我的角色"),L10n.T("队友角色"),L10n.T("队友昵称"),L10n.T("敌方组合或阵容"),L10n.T("伤害"),L10n.T("击败 / 退场"),L10n.T("详情")})bt.Columns.Add(col);foreach(var b in list)bt.Rows.Add(Beijing(b.Start),b.Result=="win"?L10n.T("胜利"):L10n.T("失败"),string.Join(" / ",b.MyRoles.Select(r=>r.DisplayName)),string.Join(" / ",b.AllyRoles.Select(r=>r.DisplayName)),b.AllyName??"",string.Join(" / ",(Stats.HasTeam(b)?b.EnemyTeamRoles:b.EnemyRoles).Select(r=>r.DisplayName)),b.Damage.ToString(),b.Kills+" / "+b.Deaths,b.DetailStatus=="ok"?L10n.T("已取得"):b.DetailError);battles.DataSource=bt;ApplyAppearance();status.Text=L10n.T("当前显示 ")+Stats.Label(mode);
+            SyncScoreMode();var rt=new DataTable();rt.Columns.Add(mode<20?L10n.T("我的阵容角色"):L10n.T("我的角色"));rt.Columns.Add(L10n.T("场次"),typeof(int));rt.Columns.Add(L10n.T("胜"),typeof(int));rt.Columns.Add(L10n.T("负"),typeof(int));rt.Columns.Add(L10n.T("胜率"),typeof(double));rt.Columns.Add(L10n.T("天梯分净增减"),typeof(long));rt.Columns.Add(L10n.T("分数覆盖（有分数 / 天梯场次）"));rt.Columns.Add(L10n.T("头像"),typeof(System.Drawing.Image));
+            var roleList=list.Where(b=>b.DetailStatus=="ok").SelectMany(b=>b.MyRoles.GroupBy(r=>r.Id).Select(g=>g.First()).Select(r=>new{Role=r,Win=b.Result=="win",Battle=b})).GroupBy(x=>x.Role.Id).OrderByDescending(g=>g.Count()).ToList();foreach(var g in roleList){int n=g.Count(),w=g.Count(x=>x.Win);var score=RoleScoreStats.For(g.Select(x=>x.Battle));rt.Rows.Add(g.First().Role.DisplayName,n,w,n-w,100.0*w/n,score.Delta.HasValue?(object)score.Delta.Value:DBNull.Value,score.RankedGames==0?L10n.T("匹配不计"):score.Recorded+" / "+score.RankedGames,AvatarImages.Get(g.First().Role));}BindSorted(roles,rt,L10n.T("场次"));roles.Columns[mode<20?L10n.T("我的阵容角色"):L10n.T("我的角色")].HeaderText=L10n.T("角色");roles.Columns[L10n.T("分数覆盖（有分数 / 天梯场次）")].Visible=false;roles.Columns[L10n.T("分数覆盖（有分数 / 天梯场次）")].ToolTipText=L10n.T("有分数记录的场数 / 天梯场次");foreach(DataGridViewColumn col in roles.Columns)if(col.Name!=L10n.T("头像"))col.FillWeight=col.Name==L10n.T("胜")||col.Name==L10n.T("负")?35:col.Name==L10n.T("场次")?55:col.Name==L10n.T("胜率")?60:col.Name==L10n.T("我的角色")||col.Name==L10n.T("我的阵容角色")?100:80;roles.Columns[L10n.T("天梯分净增减")].DefaultCellStyle.Format="+0;-0;0";roles.Columns[L10n.T("天梯分净增减")].DefaultCellStyle.NullValue=L10n.T("未记录");FormatRoleScores();
+        }
+        void FormatRoleScores(){
+            foreach(DataGridViewRow row in roles.Rows)row.Cells[L10n.T("天梯分净增减")].Style.NullValue=Convert.ToString(row.Cells[L10n.T("分数覆盖（有分数 / 天梯场次）")].Value)==L10n.T("匹配不计")?"—":L10n.T("未记录");
         }
         static string Chosen(ComboBox box){return box.SelectedItem is Choice?((Choice)box.SelectedItem).Id:"";}
         static void FillChoices(ComboBox box,IEnumerable<Role> source){string selected=Chosen(box);box.Items.Clear();box.Items.Add(new Choice{Id="",Name=L10n.T("全部角色")});foreach(var r in source.GroupBy(r=>r.Id).Select(g=>g.First()).OrderBy(r=>r.Name))box.Items.Add(new Choice{Id=r.Id,Name=r.DisplayName});box.SelectedIndex=0;for(int i=0;i<box.Items.Count;i++)if(((Choice)box.Items[i]).Id==selected)box.SelectedIndex=i;}
@@ -136,7 +212,7 @@ namespace XzyBattleStats {
         }
         void RenderMates(){
             var previous=SelectedMate();string previousIdentity=previous==null?"":previous.Identity;var table=new DataTable();table.Columns.Add(L10n.T("队友昵称"));foreach(string c in new[]{L10n.T("共同场数"),L10n.T("胜"),L10n.T("负")})table.Columns.Add(c,typeof(int));table.Columns.Add(L10n.T("胜率"),typeof(double));bool active=data!=null&&(mode==0||mode>20);mateUid.Enabled=active;var displayed=new List<Teammate>();
-            if(active){displayed=Stats.Teammates(data,mode,mateUid.Text.Trim());foreach(var t in displayed)table.Rows.Add(t.Name,t.Games,t.Wins,t.Games-t.Wins,100.0*t.Wins/t.Games);int known=Stats.Teammates(data,mode).Sum(t=>t.Games),total=data.Battles.Count(b=>(mode==0||b.Mode==mode));mateScope.Text=L10n.T("队友记录：")+known+" / "+total+L10n.T(" 场。");}else mateScope.Text=L10n.T("请选择 2v2 匹配或 2v2 天梯；这里统计你与各队友共同参加的对局。");
+            if(active){string filter=mateUid.Text.Trim();var all=ModeMates();displayed=filter.Length==0?all:Stats.Teammates(data,mode,filter);foreach(var t in displayed)table.Rows.Add(t.Name,t.Games,t.Wins,t.Games-t.Wins,100.0*t.Wins/t.Games);int known=all.Sum(t=>t.Games),total=data.Battles.Count(b=>(mode==0||b.Mode==mode));mateScope.Text=L10n.T("队友记录：")+known+" / "+total+L10n.T(" 场。");}else mateScope.Text=L10n.T("请选择 2v2 匹配或 2v2 天梯；这里统计你与各队友共同参加的对局。");
             bindingMateRows=true;try{mateSourceTable=table;mateDisplayRows=displayed;BindSorted(teammates,table,L10n.T("共同场数"));float[] weights={150,80,55,55,70};for(int i=0;i<weights.Length;i++)teammates.Columns[i].FillWeight=weights[i];foreach(DataGridViewRow row in teammates.Rows){var view=row.DataBoundItem as DataRowView;if(view==null||view.Row.Table!=table)continue;int index=table.Rows.IndexOf(view.Row);if(index>=0&&index<displayed.Count&&displayed[index].Identity==previousIdentity){teammates.CurrentCell=row.Cells[L10n.T("队友昵称")];break;}}}finally{bindingMateRows=false;}RenderMateRoles();
         }
         void RenderPairs(){var table=new DataTable();foreach(string c in new[]{L10n.T("我方角色"),L10n.T("敌方阵容角色")})table.Columns.Add(c);foreach(string c in new[]{L10n.T("样本场数"),L10n.T("胜"),L10n.T("负")})table.Columns.Add(c,typeof(int));table.Columns.Add(L10n.T("胜率"),typeof(double));string id=Chosen(mine),enemy=Chosen(pairEnemy);if(data!=null)foreach(var p in Stats.Pairs(data,mode).Where(p=>(id==""||p.Mine.Id==id)&&(enemy==""||p.Enemy.Id==enemy)&&p.Games>=minimum.Value))table.Rows.Add(p.Mine.DisplayName,p.Enemy.DisplayName,p.Games,p.Wins,p.Games-p.Wins,100.0*p.Wins/p.Games);BindSorted(pairs,table,L10n.T("样本场数"));}

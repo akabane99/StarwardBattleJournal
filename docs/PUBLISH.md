@@ -1,37 +1,55 @@
-# 发布到 GitHub
+# 更新 GitHub 仓库
 
-此文件夹是战绩分析软件的干净源码项目，包含 Windows 和 Android 源码、素材、官网辅助脚本、构建文档与合成测试；不包含按键管理器或每周天梯分析项目。
+目标仓库：[akabane99/StarwardBattleJournal](https://github.com/akabane99/StarwardBattleJournal)。当前导出对应 Windows v1.53.0／Android v1.53.0。
 
-## 创建仓库并推送
+## 推荐：GitHub Desktop
 
-在 GitHub 创建空仓库，建议名称 `starward-battle-journal`。在此目录运行（将最后两条的仓库地址换成自己的）：
+1. 在 GitHub Desktop 打开或克隆现有仓库。
+2. 将本导出包 **StarwardBattleJournal 文件夹里面的内容**复制到该本地仓库根目录。保留本地仓库自己的 .git 文件夹；不要把外层发布文件夹整体嵌套进仓库。
+3. 查看 Changes，确认没有账号战绩、缓存、浏览器登录资料、密钥或密码。文档、源代码、静态素材、合成测试应位于仓库根目录的对应位置。
+4. 提交说明可用“Release v1.53.0 with update checks for Windows and Android”，再执行 Push origin。
+
+源码 ZIP 不包含 .git，因此不会带入原工作目录的提交信息或作者身份。
+
+## 网页分批上传
+
+使用网页版时可将源码拆分成多批。每批不超过 100 个文件，按编号顺序进入每个批次文件夹，将**该批次内的文件和子文件夹**拖到仓库根目录的上传区域，然后分别提交。不要上传“01-…”等批次外壳，也不要把源码 ZIP 当作仓库源码上传。
+
+必须保留目录层级，并包含 .gitignore、.gitattributes 和 .github/ 等隐藏项。上传完成后，根目录应直接出现 README.md、CHANGELOG.md、desktop/、android/、tests/、tools/、docs/ 和 .github/。
+
+网页版批次用于新增或覆盖文件，不会自动删除仓库中已有的过时文件。若旧仓库曾上传真实数据、构建缓存或密钥，需单独处理，不能仅靠复制本包或新增 .gitignore 清除既有提交历史。
+
+## 命令行方式
+
+在现有仓库根目录覆盖本包内容后，先检查差异再提交：
 
 ```powershell
+git status --short
+git diff --stat
 git add .
-git commit -m "Initial Starward Battle Journal source"
-git remote add origin https://github.com/YOUR-ACCOUNT/starward-battle-journal.git
-git push -u origin main
+git commit -m "Release v1.53.0 with update checks for Windows and Android"
+git push
 ```
 
-整理后的目录已初始化 Git 的 `main` 分支。若使用源码 ZIP 解压版本，应先执行 `git init -b main`。提交所用的姓名和邮箱由你本机 Git 配置决定，本项目未替你设置。
+若是全新源码目录，应先初始化仓库并设置正确远程地址。不要在已存在仓库中重新创建嵌套仓库。本导出没有替你执行提交或推送。
 
-也可以通过 GitHub 上传文件页面上传源码。务必一并上传 `.gitignore`、`.gitattributes` 和 `.github/`。
+## 安装包上传 Releases
 
-## 安装包放入 Releases
+源码仓库只放源码。创建或编辑对应的 v1.53.0 Release 时，将成品放到 **Attach binaries** 安装包区域，避免拖入 Markdown 正文编辑器。Release 正文可使用 [v1.53.0 发布说明](../CHANGELOG.md#release-153)。
 
-仓库保留源码，不提交 EXE、APK、SDK 或浏览器资料。创建 Release 后，上传以下现有安装包：
+为使应用内检查更新能正确识别附件，按以下格式命名成品。
 
-- Windows：`星之翼战绩统计-v1.20.zip`
-- Android：`星之翼战绩分析-安卓-v1.20.apk`
+- StarwardBattleJournal-Windows-v1.53.0.zip
+- StarwardBattleJournal-Android-v1.53.0.apk
 
-这两个成品文件保存在整理目录的同级 `outputs` 目录。Android 与 PC 的后续版本号可以独立递增。源码构建方法见 [BUILD.md](BUILD.md)。
+使用 v1.53.0 这类简单标签，发布为正式版。更新检查从 GitHub 返回的前 30 条 Release 中挑选当前平台版本号最高的已上传附件，跳过草稿和预发布。附件版本号允许两段或三段数字，可附加 -YYYYMMDD。两端版本不同时，分别按各自的实际版本命名，日期后缀不参与版本比较。
 
-## 已排除的内容
+每次发新版前，请递增 desktop/src/JournalRelease.cs 中的 AssemblyVersion 和 android/AndroidManifest.xml 中的 versionName、versionCode，并保留原安卓签名。发布正文会作为更新说明原文显示。构建方法见 [BUILD.md](BUILD.md)。
 
-原有战绩 JSON、浏览器 Cookie 与登录资料、账号网页下载记录、排行榜缓存、界面偏好、签名密钥与密码、临时脚本、测试日志、绝对个人路径、工具下载和旧安装包均未复制到发布目录。原开发目录和你的本机数据保持原样。
+## 导出内容
 
-`.gitignore` 也屏蔽常见运行数据和签名文件。导入真实战绩请使用程序运行目录；不要将原始战绩放入源码仓库。
+包含 Windows、Android、官网辅助脚本、整合后的角色周榜、静态素材、合成测试、构建工作流及文档。不包含独立按键管理器，也不包含已完成的微信小程序工程。
 
-## 许可
+排除 .git、.build、artifacts、SDK、运行时、真实战绩、浏览器用户资料、Cookie、个人偏好、缓存、签名密钥和密码。.gitignore 继续屏蔽常见运行资料。不要把真实数据复制回源码目录后整体上传。
 
-当前没有擅自添加 MIT、GPL 等代码许可证。请按发布意图自行选择代码许可证，并保留 [NOTICE.md](../NOTICE.md) 中对第三方游戏素材的说明。
+第三方素材说明见 [NOTICE.md](../NOTICE.md)。本次整理没有替作者选择开源许可证。

@@ -1,0 +1,79 @@
+/* Game-style results fit the available width; phones stack identity above all metrics. */
+.detailTeams.settlement{display:block;min-width:0;margin-top:8px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#f4f7fb;--settlement-blue:#cbdff5;--settlement-blue-end:#ecf5fd;--settlement-red:#ebcdce;--settlement-red-end:#fcf1f0;--settlement-head:#243c58;--settlement-self:#7e5d05}
+.settlementBanner{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px;border-left:5px solid #e1b632;background:linear-gradient(115deg,#e7eef9,#f5f8fc);min-width:0}
+.settlementBanner>div{min-width:0}.settlementEyebrow{display:block;font-size:calc(9px * var(--font-scale,1));color:var(--muted);letter-spacing:.14em}.settlementBanner strong{display:block;font-size:calc(23px * var(--font-scale,1));font-weight:800;line-height:1.3;color:#715406}.settlementDefeat{border-left-color:#bb6671}.settlementDefeat strong{color:#a74451}
+.settlementOwnScore{font-size:calc(10px * var(--font-scale,1));text-align:right;overflow-wrap:anywhere}.settlementOwnScore>span{display:block;color:var(--muted);margin-bottom:3px}.settlementOwnScore>div{font-size:calc(13px * var(--font-scale,1));font-weight:700;font-variant-numeric:tabular-nums}.settlementOwnScore b{display:block;font-size:calc(20px * var(--font-scale,1))}
+.settlementScroll{overflow:visible;max-width:100%;touch-action:pan-y;position:relative}.settlementScroll:focus-visible{outline:2px solid #3476a5;outline-offset:-2px}
+.settlementTable{table-layout:fixed;border-collapse:separate;border-spacing:0 4px;width:100%;min-width:0;font-size:calc(12px * var(--font-scale,1));line-height:1.25}.settlementTable.settlementDuel{min-width:0}.settlementPlayerColumn{width:28%}.settlementMetricColumn{width:auto}.settlementTable th,.settlementTable td{padding:8px 5px;text-align:center;border:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.settlementTable thead th{font-size:calc(10px * var(--font-scale,1));color:#fff;background:var(--settlement-head);height:34px;--text-outline:rgba(7,15,21,.9)}.settlementTable thead th:first-child{font-size:calc(12px * var(--font-scale,1));color:#ffe06c;text-align:left;padding-left:10px}
+.settlementRow>*{font-weight:700}.settlementRow.settlementLoser+tr.settlementWinner>*{border-top:4px solid transparent}.settlementRow.settlementWinner+tr.settlementLoser>*{border-top:6px solid #f4f7fb}
+.settlementTable .settlementIdentity{position:static;box-shadow:none}.settlementTable thead .settlementIdentity{z-index:3}.settlementPlayer{display:flex;align-items:center;gap:6px;min-height:68px;text-align:left;min-width:0}.settlementPortraits{display:flex;gap:2px;flex-wrap:wrap;flex:none;width:44px}.settlementPortraits .avatarWrap{width:44px;height:44px;border-radius:2px}.settlementDuel .settlementPortraits{width:54px}.settlementDuel .settlementPortraits .avatarWrap{width:26px;height:26px}.settlementNoPortrait{display:grid;place-items:center;width:44px;height:44px;background:#75849a22;color:var(--muted)}
+.settlementPlayerInfo{flex:1;min-width:0}.settlementBadges{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:calc(9px * var(--font-scale,1));font-weight:400;color:var(--muted)}.settlementSide{display:none}.settlementName{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:calc(12px * var(--font-scale,1));line-height:1.5}.settlementSelf .settlementName{color:var(--settlement-self)}.settlementSelf .settlementName:before{content:'▸ ';color:var(--settlement-self)}.settlementRoles{display:block;font-weight:400;font-size:calc(9px * var(--font-scale,1));line-height:1.35}.settlementMvp{color:#87620b;background:#ffdf812f;padding:1px 4px;font-size:calc(10px * var(--font-scale,1))}.settlementPlayerScore{font-size:calc(9px * var(--font-scale,1));margin-top:4px;font-weight:400}.settlementPlayerScore b{white-space:nowrap}.settlementMissing{color:var(--muted);font-weight:400!important;font-size:calc(10px * var(--font-scale,1))}.settlementMeta{padding:6px 10px;color:var(--muted);font-size:calc(9px * var(--font-scale,1));overflow-wrap:anywhere}
+.settlementPlayerColumn{width:min(44vw,190px)}
+:root[data-theme="dark"] .detailTeams.settlement{background:#111c29;--settlement-blue:#1d3656;--settlement-blue-end:#354d66;--settlement-red:#542b34;--settlement-red-end:#654950;--settlement-head:#233d59;--settlement-self:#ffe073}:root[data-theme="dark"] .settlementBanner{background:linear-gradient(115deg,#1a2638,#263e5e)}:root[data-theme="dark"] .settlementVictory strong{color:#fff1a0}:root[data-theme="dark"] .settlementDefeat strong{color:#ffa9ae}:root[data-theme="dark"] .settlementRow.settlementWinner+tr.settlementLoser>*{border-top-color:#111c29}:root[data-theme="dark"] .settlementMvp{color:#ffe073}
+@media(max-width:360px){.settlementBanner{padding:9px;gap:6px}.settlementBanner strong{font-size:calc(20px * var(--font-scale,1))}.settlementOwnScore>div{font-size:calc(11px * var(--font-scale,1))}.settlementTable{min-width:0}.settlementPlayer{gap:4px}.settlementPortraits,.settlementPortraits .avatarWrap{width:36px}.settlementPortraits .avatarWrap{height:36px}}
+
+
+
+/* All statistics are visible together on narrow screens, with no horizontal scroller. */
+.settlementValue{display:block;min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){
+ .settlementTable,.settlementTable.settlementDuel{display:block;min-width:0;width:100%;border-spacing:0;font-size:calc(11px * var(--font-scale,1))}
+ .settlementTable colgroup,.settlementTable thead{display:none}
+ .settlementTable tbody{display:grid;gap:5px;padding:5px}
+ .settlementTable .settlementRow{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));min-width:0;border-left:3px solid #417fbe;border-radius:3px;overflow:hidden}
+ .settlementTable.settlementDuel .settlementRow{grid-template-columns:repeat(7,minmax(0,1fr))}
+ .settlementTable .settlementLoser{border-left-color:#a84c54}
+ .settlementTable .settlementRow>.settlementIdentity{grid-column:1/-1;background:transparent;position:static;width:auto;padding:5px 6px 2px}
+ .settlementRow.settlementWinner+tr.settlementLoser>*{border-top:0}
+ .settlementTable .settlementPlayer{min-height:40px;gap:6px}
+ .settlementTable .settlementPortraits{width:auto;max-width:none;flex-wrap:nowrap}
+ .settlementTable .settlementPortraits .avatarWrap{width:40px;height:40px}
+ .settlementTable.settlementDuel .settlementPortraits .avatarWrap{width:24px;height:24px}
+ .settlementPlayerInfo{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 5px;align-items:center}
+ .settlementBadges{grid-column:2;grid-row:1;font-size:clamp(8px,2.2vw,calc(9px * var(--font-scale,1)));justify-content:flex-end}
+ .settlementSide{display:inline}.settlementName{grid-column:1;grid-row:1;font-size:clamp(9px,3vw,calc(12px * var(--font-scale,1)));white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.2}
+ .settlementRoles{grid-column:1;grid-row:2;font-size:clamp(8px,2.3vw,calc(9px * var(--font-scale,1)));line-height:1.2}
+ .settlementPlayerScore{grid-column:2;grid-row:2;font-size:clamp(8px,2.2vw,calc(9px * var(--font-scale,1)));margin:0;text-align:right;overflow-wrap:anywhere}
+ .settlementTable .settlementRow>td{display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;min-width:0;padding:3px 2px 6px;font-size:clamp(8px,2.6vw,calc(12px * var(--font-scale,1)));text-align:center}
+ .settlementTable .settlementRow>td:before{content:attr(data-label);display:block;font-size:clamp(7px,2.05vw,calc(9px * var(--font-scale,1)));font-weight:400;line-height:1.25;min-height:2.5em;overflow-wrap:anywhere;color:var(--muted);margin-bottom:3px}
+ .settlementValue{font-variant-numeric:tabular-nums;line-height:1.25;font-weight:700}
+ .settlementMissing .settlementValue{font-weight:400}
+ .settlementMeta{padding:5px 8px}.settlementBanner{padding:9px 10px}.settlementBanner strong{font-size:clamp(18px,5.5vw,calc(23px * var(--font-scale,1)))}
+}
+
+.settlementTable th,.settlementTable td{white-space:normal}
+
+.settlementOwnScore>div{color:var(--ink)}
+
+/* One continuous, opaque gradient per player row; cells must never restart it. */
+.settlementTable .settlementRow{background:linear-gradient(90deg,var(--settlement-blue),var(--settlement-blue-end))}
+.settlementTable .settlementRow.settlementLoser{background:linear-gradient(90deg,var(--settlement-red),var(--settlement-red-end))}
+.settlementTable .settlementRow>td,.settlementTable .settlementRow>.settlementIdentity{background:transparent}
+
+/* Team gradients reveal the viewport artwork directly, without multiplying parent veils. */
+:root{--light-settlement-alpha:.8;--dark-settlement-alpha:.8;--settlement-row-alpha:var(--light-settlement-alpha)}
+:root[data-theme="dark"]{--settlement-row-alpha:var(--dark-settlement-alpha)}
+.settlementTeamLayout{--team-blue-rgb:203,223,245;--team-blue-end-rgb:236,245,253;--team-red-rgb:235,205,206;--team-red-end-rgb:252,241,240}
+:root[data-theme="dark"] .settlementTeamLayout{--team-blue-rgb:29,54,86;--team-blue-end-rgb:53,77,102;--team-red-rgb:84,43,52;--team-red-end-rgb:101,73,80}
+:root:not([data-background="none"])[data-background] .settlementTeamLayout .settlementRow{background-color:var(--faction-base,#211d16);background-image:linear-gradient(90deg,rgba(var(--team-blue-rgb),var(--settlement-row-alpha)),rgba(var(--team-blue-end-rgb),var(--settlement-row-alpha))),var(--faction-background);background-size:100% 100%,cover;background-position:center,center;background-repeat:no-repeat;background-attachment:scroll,fixed}
+:root:not([data-background="none"])[data-background] .settlementTeamLayout .settlementRow.settlementLoser{background-image:linear-gradient(90deg,rgba(var(--team-red-rgb),var(--settlement-row-alpha)),rgba(var(--team-red-end-rgb),var(--settlement-row-alpha))),var(--faction-background)}
+/* Duels always keep our player on the left and the opponent on the right. */
+.settlementDuelLayout .settlementTable{display:block;min-width:0;width:100%;border-spacing:0}
+.settlementDuelLayout colgroup,.settlementDuelLayout thead{display:none}
+.settlementDuelLayout .settlementTable tbody{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px}
+.settlementDuelLayout .settlementTable .settlementRow{display:block;min-width:0;border-left:3px solid #417fbe;border-radius:3px;overflow:hidden}
+.settlementDuelLayout .settlementTable .settlementLoser{border-left-color:#a84c54}
+.settlementDuelLayout .settlementTable .settlementIdentity{display:block;width:auto;padding:8px 5px;border:0}
+.settlementDuelLayout .settlementPlayer{flex-direction:column;align-items:stretch;gap:5px;min-height:0;text-align:center}
+.settlementDuelLayout .settlementPortraits{display:flex;justify-content:center;flex-wrap:wrap;width:auto!important;max-width:none}
+.settlementDuelLayout .settlementPortraits .avatarWrap{width:28px!important;height:28px!important}
+.settlementDuelLayout .settlementPlayerInfo{display:block;min-width:0}.settlementDuelLayout .settlementBadges{justify-content:center;font-size:calc(9px * var(--font-scale,1))}.settlementDuelLayout .settlementSide{display:inline}
+.settlementDuelLayout .settlementName{white-space:normal;overflow:visible;overflow-wrap:anywhere;font-size:calc(12px * var(--font-scale,1));line-height:1.25}.settlementDuelLayout .settlementRoles{font-size:calc(9px * var(--font-scale,1));margin-top:3px}.settlementDuelLayout .settlementPlayerScore{font-size:calc(9px * var(--font-scale,1));text-align:center;margin-top:4px}
+.settlementDuelLayout .settlementTable .settlementRow>td{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center;gap:3px;min-width:0;padding:5px 4px;border:0;font-size:calc(11px * var(--font-scale,1));text-align:right}
+.settlementDuelLayout .settlementTable .settlementRow>td:before{content:attr(data-label);display:block;min-height:0;margin:0;text-align:left;font-size:calc(9px * var(--font-scale,1));font-weight:400;line-height:1.25;overflow-wrap:anywhere;color:var(--muted)}
+.settlementDuelLayout .settlementValue{font-size:inherit;white-space:normal;overflow-wrap:anywhere}.settlementDuelLayout .settlementWinner+tr.settlementLoser>*{border-top:0}
+
+.battlePictureActions{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;margin:.5rem 0 .15rem}.battlePictureActions button{min-height:36px;padding:0 .85rem}.battlePictureActions output{font-size:.85em}
+.battleCaptureHideMenus #topControls,.battleCaptureHideMenus nav.bottomNav{visibility:hidden}
+.capturingBattle body{pointer-events:none;touch-action:none}

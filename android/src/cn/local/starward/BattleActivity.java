@@ -38,7 +38,52 @@ public class BattleActivity extends Activity {
     private void launchBackgroundCrop(Uri selected,boolean edit){try{double aspect=web!=null&&web.getHeight()>0?web.getWidth()/(double)web.getHeight():.5;Intent intent=new Intent(this,BackgroundCropActivity.class).putExtra("aspect",aspect).putExtra("edit",edit).putExtra("restore",edit&&CustomBackground.hasOriginal(this));if(!edit)intent.setData(selected).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);callback("window.customBackgroundProcessing&&window.customBackgroundProcessing()");startActivityForResult(intent,BACKGROUND_CROP);}catch(Exception e){backgroundResult(false,"背景导入失败，原背景保留："+e.getMessage());}}
     private void backgroundResult(boolean success,String message){callback("window.customBackgroundImported&&window.customBackgroundImported("+success+","+JSONObject.quote(message)+")");}
     private void status(String text){callback("window.nativeStatus("+JSONObject.quote(text)+")");}
+    private final BattlePictures battlePictures = new BattlePictures(this, executor, (message, code) ->
+            callback("window.finishBattlePicture(" + JSONObject.quote(message) + "," + JSONObject.quote(code) + ")"));
+    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(request, permissions, results);
+        if (request == BattlePictures.WRITE_PERMISSION)
+            battlePictures.permissionResult(results.length > 0 && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED);
+    }
+    private String installedVersion() {
+        try { return getPackageManager().getPackageInfo(getPackageName(),0).versionName; }
+        catch (Exception e) { return ""; }
+    }
+    private final java.util.concurrent.atomic.AtomicBoolean checkingRelease = new java.util.concurrent.atomic.AtomicBoolean();
+    private JournalUpdate update;
     private class Bridge {
+        @JavascriptInterface public String currentVersion() { return installedVersion(); }
+        @JavascriptInterface public void checkRelease() {
+            if (!checkingRelease.compareAndSet(false,true)) return;
+            if (update == null) update = new JournalUpdate(installedVersion());
+            rankExecutor.execute(()->{
+                String result = update.check();
+                checkingRelease.set(false);
+                callback("window.JournalUpdate.finish(JSON.parse("+JSONObject.quote(result)+"))");
+            });
+        }
+        @JavascriptInterface public void openRelease(boolean download) {
+            String url = download ? (update == null ? null : update.downloadUrl()) : JournalUpdate.PAGE;
+            runOnUiThread(()->{
+                try {
+                    if (url == null) throw new IllegalStateException();
+                    startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE));
+                } catch (Exception e) { callback("window.JournalUpdate.openError()"); }
+            });
+        }
+        @JavascriptInterface public void captureBattlePictureTile(int id, int offset, int total, int x, int y,
+                int width, int height, int viewportWidth, int viewportHeight) {
+            runOnUiThread(() -> {
+                if (web != null) battlePictures.capture(web, id, offset, total, x, y, width, height, viewportWidth, viewportHeight,
+                        error -> callback("window.receiveBattlePictureTile(" + id + "," + offset + "," + JSONObject.quote(error) + ")"));
+            });
+        }
+        @JavascriptInterface public void cancelBattlePicture(int id) {
+            runOnUiThread(() -> battlePictures.cancel(id));
+        }
+        @JavascriptInterface public void exportBattlePicture(String action, int id) {
+            runOnUiThread(() -> battlePictures.start(action, id));
+        }
         @JavascriptInterface public String getRefreshMethod(){return getSharedPreferences("display",MODE_PRIVATE).getString("refresh-method","latest");}
         @JavascriptInterface public void setRefreshMethod(String value){getSharedPreferences("display",MODE_PRIVATE).edit().putString("refresh-method","full".equals(value)?"full":"latest").commit();}
         @JavascriptInterface public String backgroundStatus(){return OfficialSyncService.status(BattleActivity.this);}
@@ -47,6 +92,8 @@ public class BattleActivity extends Activity {
         @JavascriptInterface public void stopBackground(String id){OfficialSyncService.cancel(BattleActivity.this,id);}
         @JavascriptInterface public boolean backgroundRunning(){return OfficialSyncService.running();}
 
+        @JavascriptInterface public String readWeeklyCache(){return LeaderboardService.readWeekly(BattleActivity.this);}
+        @JavascriptInterface public String saveWeeklyCache(String text){return LeaderboardService.saveWeekly(BattleActivity.this,text);}
         @JavascriptInterface public String readRankCache(){return LeaderboardService.readCache(BattleActivity.this);}
         @JavascriptInterface public String saveRankCache(String text){return LeaderboardService.saveCache(BattleActivity.this,text);}
         @JavascriptInterface public void requestRank(final String id,final String endpoint,final String query){rankExecutor.execute(()->{String text="",error="";try{if(id==null||id.length()>80||query==null||query.length()>300)throw new IOException(L10n.t("排行榜请求无效"));text=LeaderboardService.fetch(endpoint,query);}catch(Exception e){error=L10n.t("官网读取失败：")+e.getMessage();}callback("window.resolveRankRequest("+JSONObject.quote(id)+","+JSONObject.quote(text)+","+JSONObject.quote(error)+")");});}
@@ -106,5 +153,5 @@ public class BattleActivity extends Activity {
     @Override protected void onActivityResult(int request,int result,Intent intent){super.onActivityResult(request,result,intent);if(request==BACKGROUND_CROP){if(result==RESULT_OK){getPreferences(MODE_PRIVATE).edit().putString("backgroundImage","custom").commit();backgroundResult(true,"自定义背景已保存并启用。");}else if(result==RESULT_FIRST_USER){backgroundResult(false,"背景导入失败，原背景保留："+(intent==null?"":intent.getStringExtra("error")));}else backgroundResult(false,"已取消裁剪，原背景保留。");return;}if(request==BACKGROUND){if(result!=RESULT_OK||intent==null||intent.getData()==null){backgroundResult(false,"已取消选择背景图片。");return;}launchBackgroundCrop(intent.getData(),false);return;}if(request==EXPORT){final byte[] bytes=exportBytes;exportBytes=null;if(result!=RESULT_OK||intent==null||intent.getData()==null||bytes==null){exportBusy=false;fileProgress("已取消导出",-1,false);return;}final Uri uri=intent.getData();executor.execute(()->{try{fileProgress("正在写入文件…",0,true);try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){if(out==null)throw new IOException(L10n.t("无法写入文件"));ExportBytes.write(out,bytes,percent->fileProgress("正在写入文件…",percent,true));}fileProgress("已导出到所选文件",100,false);}catch(Exception e){fileProgress(L10n.t("导出失败：")+e.getMessage(),-1,false);}finally{exportBusy=false;}});}else if(request==IMPORT&&result==RESULT_OK&&intent!=null){List<Uri> uris=new ArrayList<>();if(intent.getClipData()!=null)for(int i=0;i<intent.getClipData().getItemCount();i++)uris.add(intent.getClipData().getItemAt(i).getUri());else if(intent.getData()!=null)uris.add(intent.getData());executor.execute(()->{try{if(uris.size()>50)throw new IOException(L10n.t("单次最多选择 50 个文件"));List<ImportItem> files=new ArrayList<>();int total=0;for(Uri uri:uris){callback("window.importReadStatus("+(files.size()+1)+","+uris.size()+")");String text=read(getContentResolver().openInputStream(uri));byte[] bytes=text.getBytes(StandardCharsets.UTF_8);total+=bytes.length;if(total>MAX)throw new IOException(L10n.t("本批次文件超过 64 MB"));byte[] hash=MessageDigest.getInstance("SHA-256").digest(bytes);StringBuilder fingerprint=new StringBuilder();for(byte value:hash)fingerprint.append(String.format(java.util.Locale.ROOT,"%02x",value&255));files.add(new ImportItem(text,fingerprint.toString()));}String token=UUID.randomUUID().toString();pendingImports.put(token,files);callback("window.importFilesReady("+JSONObject.quote(token)+","+files.size()+")");}catch(Exception e){callback("window.importReadFailed("+JSONObject.quote(L10n.t("读取失败，本批次未导入：")+e.getMessage())+")");}});}else if(request==OFFICIAL&&result==RESULT_OK){executor.execute(()->{try{String text=read(new AtomicFile(new File(getFilesDir(),"official-export.json")).openRead());callback("window.importDatabase("+JSONObject.quote(text)+")");}catch(Exception e){status(L10n.t("官网结果读取失败：")+e.getMessage());}});}}
     private void goBack(){callback("if((window.ExportFiles&&window.ExportFiles.busy)||(window.isImportBusy&&window.isImportBusy())){window.nativeStatus("+JSONObject.quote(L10n.t("请先完成当前操作。"))+")}else if(document.getElementById('overview').hidden){document.querySelector('nav button[data-tab=overview]').click()}else{Android.closeApp()}");}
     @Override public void onBackPressed(){goBack();}
-    @Override protected void onDestroy(){executor.shutdownNow();rankExecutor.shutdownNow();pendingImports.clear();if(web!=null){web.removeJavascriptInterface("Android");web.destroy();web=null;}super.onDestroy();}
+    @Override protected void onDestroy(){battlePictures.close();executor.shutdownNow();rankExecutor.shutdownNow();pendingImports.clear();if(web!=null){web.removeJavascriptInterface("Android");web.destroy();web=null;}super.onDestroy();}
 }

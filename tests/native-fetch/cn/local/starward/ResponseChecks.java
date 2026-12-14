@@ -11,7 +11,13 @@ public final class ResponseChecks {
   try{OfficialResponse.decode("roles",200,"response","not JSON SECRET_COOKIE");throw new RuntimeException();}catch(IOException e){check(!e.getMessage().contains("SECRET"),"non-JSON body redacted");}
   try{OfficialResponse.decode("roles",429,"http","{}");throw new RuntimeException();}catch(IOException e){check(!(e instanceof OfficialFetchEngine.Failure),"rate limit not auth");}
   try{OfficialResponse.decode("roles",0,"scope","");throw new RuntimeException();}catch(OfficialFetchEngine.Failure e){check(!e.auth,"changed account not expired login");}
-  JSONObject result=(JSONObject)OfficialResponse.decode("battle_detail2v2",200,"response","{\"code\":0,\"data\":{\"Id\":1791612737000000122}}");check(result.getString("Id").equals("1791612737000000122"),"lossless native decode");
+  String unchanged="[999999999999999,2.1234567890123456,1234567890123456.5,1234567890123456e-2,1E+0000000000000001,\"中𠮷\\\"1234567890123456\\\\\"]";
+  check(OfficialResponse.lossless(unchanged)==unchanged,"no copy for quoted IDs, decimals, exponents or short integers");
+  String body="{\"code\":0,\"data\":{\"Id\":1791612737000000122,\"negative\":-1234567890123456,\"quoted\":\"12345678901234567\",\"short\":999999999999999,\"n\":2.5,\"ids\":[1234567890123456,18446744073709551615]}}";
+  JSONObject result=(JSONObject)OfficialResponse.decode("battle_detail2v2",200,"response",body);
+  check("1791612737000000122".equals(result.opt("Id"))&&"-1234567890123456".equals(result.opt("negative")),"lossless signed numeric IDs");
+  check("12345678901234567".equals(result.opt("quoted"))&&result.opt("short") instanceof Number&&Double.valueOf(2.5).equals(result.opt("n")),"mixed JSON types");
+  check("1234567890123456".equals(result.getJSONArray("ids").get(0))&&"18446744073709551615".equals(result.getJSONArray("ids").get(1)),"adjacent IDs including unsigned 64-bit maximum");
   System.out.println("PASS response policy: 403 denial distinguished from explicit login errors, binding/expiry codes, rate limit, account changes, safe diagnostics and 19-digit IDs.");
  }
 }

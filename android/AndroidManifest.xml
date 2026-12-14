@@ -1,11 +1,13 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.local.starward.battle" android:versionCode="38" android:versionName="1.38.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.local.starward.battle" android:versionCode="54" android:versionName="1.53.0">
 <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="35"/>
 <uses-permission android:name="android.permission.INTERNET"/>
+<uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28"/>
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
 <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
 <uses-permission android:name="android.permission.WAKE_LOCK"/>
 <application android:name="cn.local.starward.OfficialProfiles" android:label="星之翼战绩分析" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="true" android:enableOnBackInvokedCallback="true">
+<provider android:name="cn.local.starward.BattleImageProvider" android:authorities="cn.local.starward.battle.battleimages" android:exported="false" android:grantUriPermissions="true"/>
 <activity android:name="cn.local.starward.BackgroundCropActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden"/><activity android:launchMode="singleTop" android:name="cn.local.starward.BattleActivity" android:exported="true" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize">
 <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
 </activity><activity android:launchMode="singleTask" android:taskAffinity="cn.local.starward.battle.official1" android:name="cn.local.starward.OfficialActivity" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize"/><activity android:name="cn.local.starward.OfficialProfiles$Page2" android:process=":official2" android:taskAffinity="cn.local.starward.battle.official2" android:launchMode="singleTask" android:exported="false" android:configChanges="orientation|screenSize|keyboardHidden" android:windowSoftInputMode="adjustResize"/>

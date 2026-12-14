@@ -11,7 +11,11 @@ pwsh -File ./desktop/build.ps1
 pwsh -File ./tests/run-desktop.ps1
 ```
 
-成品为 `artifacts/windows/starward-battle-journal/`。完整打包该文件夹；请保留头像、`backgrounds` 背景图片目录及官网助手。构建脚本只复制静态资源，不读取运行目录的战绩或浏览器数据。
+成品为 `artifacts/windows/starward-battle-journal/`。完整打包该文件夹；请保留avatars、backgrounds、weekly 静态资源目录及官网助手。构建脚本只复制静态资源，不读取运行目录的战绩或浏览器数据。
+
+## 同步官网辅助脚本
+
+修改 `tools/localization/ja-ui.json`、`tools/localization/export-ui-i18n.js`、`tools/official/latest-overlap.js` 或官网导出助手后，执行 `node tools/localization/sync.cjs` 同步两端脚本和中日文指南，再执行 `node tests/ui-localization.cjs` 与 `node tests/latest-overlap.cjs`。构建时无需另行复制模板。
 
 ## Android
 
@@ -51,7 +55,7 @@ pwsh -File ./tests/run-overview.ps1
 pwsh -File ./tests/run-leaderboard.ps1
 ```
 
-测试仅使用仓库内的合成演示数据，不调用官网、不需要登录。原开发目录中依赖真实战绩的测试、临时升级脚本及私有样本未加入仓库。
+上列默认测试使用仓库内的合成演示数据和模拟接口，不调用官网、不需要登录。可选的 weekly-live.cjs 和 run-weekly-live.ps1 则会访问官网公开周榜，需联网，不要将它们算作离线测试。原开发目录中依赖真实战绩的测试、临时升级脚本及私有样本未加入仓库。
 
 ## 自动构建
 
@@ -66,3 +70,12 @@ pwsh -File ./tests/run-leaderboard.ps1
 Android 构建脚本在签名前统一 ZIP 内资源路径为正斜杠，处理 Windows aapt2 生成反斜杠目录的情况。
 
 刷新方式检查：node ./tests/latest-overlap.cjs；pwsh -File ./tests/run-refresh.ps1；已有 native-fetch.cjs 同时检查原生快速获取引擎。测试覆盖独立模式、时间相同的跨页记录、空页边界、缺失／变化的边界、顺序异常回退与快速查询完成状态。
+
+## 当前详情与周榜检查
+
+- 数据与翻译：node ./tests/weekly-core.cjs；node ./tests/theme-transparency.cjs；node ./tests/ui-localization.cjs。
+- Windows 详情：pwsh -File ./tests/run-settlement.ps1；周榜：pwsh -File ./tests/run-weekly.ps1。
+- 浏览器界面：tests/settlement-ui.cjs、tests/record-toggle-ui.cjs 和 tests/weekly-ui.cjs 需要 Playwright，可用 PLAYWRIGHT_MODULE_PATH 指定模块位置、PC_TEST_BROWSER 指定浏览器可执行文件。该依赖不随源码包内置。
+- tests/weekly-live.cjs 与 tests/run-weekly-live.ps1 为可选的官网公开接口检查，会联网，不需要个人登录。普通 Windows 环境中再执行原生 HTTPS 实测；此前受限测试环境的 TLS 初始化失败不能视为接口已经失效。
+
+文档整理本身不重新签名 APK，不包含原发布密钥。

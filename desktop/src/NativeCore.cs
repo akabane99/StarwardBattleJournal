@@ -16,10 +16,30 @@ using System.Windows.Forms;
 
 
 namespace XzyBattleStats {
-    public sealed class Role { public string Id; public string Name; public string Avatar; [ScriptIgnore] public string DisplayName{get{return L10n.Role(Id,Name);}} }
-    public sealed class Player {public string Uid="",Name="";public bool IsSelf;public List<Role> Roles=new List<Role>();public long? ScoreBefore,ScoreAfter,ExportDamage,Debarrass,BeatCnt,BeatedCnt,BeatFreidnCnt,BeatAwakeCnt,AliveCnt;public double? LockedDurationRatio;}
+    public sealed class Role {
+        internal static Role Copy(Role r){return r==null?null:(Role)r.MemberwiseClone();}
+        public string Id; public string Name; public string Avatar; [ScriptIgnore] public string DisplayName{get{return L10n.Role(Id,Name);}} }
+    public sealed class Player {
+        internal Player Copy(){var p=(Player)MemberwiseClone();p.Roles=Roles.ConvertAll(Role.Copy);return p;}
+        public string Uid="",Name="";public bool IsSelf;public List<Role> Roles=new List<Role>();public long? ScoreBefore,ScoreAfter,ExportDamage,Debarrass,BeatCnt,BeatedCnt,BeatFreidnCnt,BeatAwakeCnt,AliveCnt;public double? LockedDurationRatio;}
     public sealed class SnapshotArchive {public string Format="XZY-BattleArchive";public int Version=1;public List<Snapshot> Snapshots=new List<Snapshot>();}
     public sealed class Battle {
+        internal Battle Copy(){
+            return CopyWithPlayers(MyTeamPlayers.ConvertAll(p=>p.Copy()),EnemyTeamPlayers.ConvertAll(p=>p.Copy()));
+        }
+        // The caller supplies independent player lists, including any merged metrics.
+        internal Battle CopyWithPlayers(List<Player> mine,List<Player> enemies){
+            var b=(Battle)MemberwiseClone();
+            b.ViewSourceKey=b.ViewSourceLabel=b.ViewGameCode=b.OriginalId="";
+            b.MyRoles=MyRoles.ConvertAll(Role.Copy);
+            b.EnemyRoles=EnemyRoles.ConvertAll(Role.Copy);
+            b.AllyRoles=AllyRoles.ConvertAll(Role.Copy);
+            b.MyTeamRoles=MyTeamRoles.ConvertAll(Role.Copy);
+            b.EnemyTeamRoles=EnemyTeamRoles.ConvertAll(Role.Copy);
+            b.MyTeamPlayers=mine;
+            b.EnemyTeamPlayers=enemies;
+            return b;
+        }
         public string Id; public int Mode; public long Start; public string Result; public long Damage; public int Kills; public int Deaths; public bool Mvp;
         public List<Role> MyRoles=new List<Role>(); public List<Role> EnemyRoles=new List<Role>(); public List<Role> AllyRoles=new List<Role>();
         public List<Role> MyTeamRoles=new List<Role>(); public List<Role> EnemyTeamRoles=new List<Role>(); public string TeamDetailStatus="pending";
@@ -27,13 +47,25 @@ namespace XzyBattleStats {
         [ScriptIgnore] public string ViewSourceKey="",ViewSourceLabel="",ViewGameCode="",OriginalId="";public string DetailStatus="pending"; public string DetailError=""; public string IdentityMethod="";
     }
     public sealed class Snapshot {
+        // Only these two fields have an open-ended JSON schema.
+        static object CopyJson(object value){return value==null?null:J.Json.DeserializeObject(J.Json.Serialize(value));}
+        internal Snapshot CopyMetadata(object summary,IEnumerable<ImportSource> sources){
+            var copy=(Snapshot)MemberwiseClone();
+            copy.ViewSources=null;
+            copy.Battles=new List<Battle>();
+            copy.Warnings=new List<string>(Warnings);
+            copy.ImportSources=sources.Select(s=>s==null?null:s.Copy()).ToList();
+            copy.OfficialSummary=CopyJson(summary);
+            copy.ListAudit=CopyJson(ListAudit);
+            return copy;
+        }
         public string Format="XZY-BattleStats";public int Version=1; public string Uid; public string Name; public string GameCode;
         public int SeasonCode;public string SeasonName;public long SeasonStart;public long SeasonEnd;public long DataAsOf;
         [ScriptIgnore] public List<Snapshot> ViewSources;[ScriptIgnore] public bool IsAggregate{get{return ViewSources!=null;}}public string SavedAt;public bool ListComplete;public bool Demo;public object OfficialSummary;public object ListAudit;
         public long OfficialSummaryAsOf;public string MergeNote="";public List<ImportSource> ImportSources=new List<ImportSource>();
         public List<string> Warnings=new List<string>();public List<Battle> Battles=new List<Battle>();
     }
-    public sealed class ImportSource {public string Fingerprint;public long DataAsOf;public string ImportedAt;public int Records;public bool ListComplete;}
+    public sealed class ImportSource {internal ImportSource Copy(){return (ImportSource)MemberwiseClone();}public string Fingerprint;public long DataAsOf;public string ImportedAt;public int Records;public bool ListComplete;}
     static class J {
         public static readonly JavaScriptSerializer Json=new JavaScriptSerializer{MaxJsonLength=64*1024*1024,RecursionLimit=100};
         public static Dictionary<string,object> Obj(object x){return x as Dictionary<string,object>??new Dictionary<string,object>();}
@@ -113,7 +145,12 @@ namespace XzyBattleStats {
         }
     }
     static class Storage {
-        public static Snapshot Load(string path){if(new FileInfo(path).Length>64*1024*1024)throw new Exception("数据文件过大。");var s=J.Json.Deserialize<Snapshot>(File.ReadAllText(path));Upgrade(s);Validate(s);return s;}
+        public static Snapshot Load(string path){if(new FileInfo(path).Length>64*1024*1024)throw new Exception("数据文件过大。");return PrepareSnapshot(J.Json.Deserialize<Snapshot>(File.ReadAllText(path)));}
+        internal static Snapshot PrepareSnapshot(Snapshot s){
+            Upgrade(s);
+            Validate(s);
+            return s;
+        }
         public static void Upgrade(Snapshot s){
             if(s==null||s.Battles==null)return;
             foreach(var b in s.Battles){

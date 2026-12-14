@@ -1,0 +1,7 @@
+// Optional live smoke test: official public character rankings, no account/session data.
+using System;using System.Collections.Generic;using System.IO;using System.Linq;using W=WeeklyRank;
+namespace XzyBattleStats {static class WeeklyLiveChecks {
+ static void Main(){try{var db=W.WeeklyOfficial.Catalog(W.WeeklyOfficial.Fetch("hot-rank-list",new Dictionary<string,string>()));var w=db.Weeks.OrderByDescending(x=>x.Start()).First();var shares=W.WeeklyOfficial.Fetch("rand_percent",new Dictionary<string,string>{{"list_id",w.Id.ToString()}}) as Dictionary<string,object>;w.Shares=shares.ToDictionary(p=>p.Key,p=>Convert.ToString(p.Value));w.SharesAt=DateTime.UtcNow.ToString("o");foreach(string mode in new[]{"1v1","2v2"})foreach(string band in w.Bands(mode)){var q=new Dictionary<string,string>{{"list_id",w.Id.ToString()},{"tt_type",mode},{"tt_score",band},{"order_field","win_rate"},{"order_method","DESC"}};var raw=W.WeeklyOfficial.Fetch("hot-rank",q);w.Tables.Add(W.WeeklyOfficial.Table(raw,w,mode,band));}
+ foreach(string mode in new[]{"1v1","2v2"}){var rows=W.Analysis.Calculate(w,mode,w.Bands(mode),mode=="2v2");if(rows.Count<50)throw new Exception("Missing official rows");Console.WriteLine("PASS native official "+w.Name+" "+mode+": "+w.Bands(mode).Count+" bands, "+rows.Count+" characters, parsed and weighted.");}W.Store.Save(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"weekly-live.json"),db);
+ }catch(Exception e){Console.Error.WriteLine(e);Environment.ExitCode=1;}}
+}}

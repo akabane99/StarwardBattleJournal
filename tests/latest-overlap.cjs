@@ -1,4 +1,4 @@
-const assert=require('assert/strict'),L=require('../android/assets/latest-overlap.js');
+const assert=require('assert/strict'),L=require('../tools/official/latest-overlap.js');
 const k=(id,mode,time)=>({Id:String(id),Mode:mode,Start:time,Result:'win',Damage:10,Kills:2,Deaths:1,Mvp:false});
 const row=(id,mode,time)=>({BattleId:String(id),BattleType:mode,StartTime:time,BattleResult:true,TotalDamage:10,BeatHeroNum:2,DeathHeroNum:1,IsMvp:false});
 const records=new Map([['long-1791612737000000122',k('long-1791612737000000122',22,100)],['other',k('other',12,200)]]);

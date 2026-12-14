@@ -40,11 +40,65 @@ function roles(s,m){const bs=rows(s,m).filter(b=>b.DetailStatus==='ok').flatMap(
 function pairs(s,m){const bs=rows(s,m).filter(b=>b.DetailStatus==='ok').flatMap(b=>unique(b.MyRoles).flatMap(mine=>unique(b.EnemyRoles).map(enemy=>({...b,mine,enemy}))));return group(bs,b=>JSON.stringify([b.mine.Id,b.enemy.Id]),b=>({Mine:b.mine,Enemy:b.enemy}));}
 function mateKey(b){return JSON.stringify([b.ViewGameCode||'',b.AllyUid?'uid':'name',b.AllyUid||b.AllyName||'']);}
 function matchesMate(b,value){return !value||(value.startsWith('@mate:')?mateKey(b)===value.slice(6):b.AllyUid===value||b.AllyName===value);}
-function mateChoices(s,m){const rs=mates(s,m).slice().sort((a,b)=>b.Games-a.Games||a.Name.localeCompare(b.Name)||a.Identity.localeCompare(b.Identity)),n=new Map(),at=new Map();for(const r of rs)n.set(r.Name,(n.get(r.Name)||0)+1);return rs.map(r=>{const i=(at.get(r.Name)||0)+1;at.set(r.Name,i);return {Value:'@mate:'+r.Identity,Name:r.Name+(n.get(r.Name)>1?'（同名 '+i+'）':''),Games:r.Games};});}
-function aggregate(sources){if(!sources.length)return null;const unique=new Map();for(const source of sources){const s=validate(copy(source)),k=key(s);unique.set(k,combine(unique.get(k)||null,s).Data);}const ss=[...unique.values()].sort((a,b)=>key(a).localeCompare(key(b)));if(ss.some(s=>s.Demo)&&ss.some(s=>!s.Demo))throw Error('演示数据与真实数据不能一起汇总');const battles=ss.flatMap((s,i)=>s.Battles.map(b=>({...copy(b),Id:JSON.stringify([key(s),b.Id]),OriginalId:b.Id,ViewSourceKey:key(s),ViewSourceLabel:s.Name+' / '+s.SeasonName+' / '+s.GameCode,ViewGameCode:s.GameCode})));return {Format:'XZY-BattleView',IsAggregate:true,ViewSources:ss,Uid:'',Name:new Set(ss.map(s=>s.GameCode+'|'+s.Uid)).size+' 个账号',GameCode:'多区服',SeasonCode:0,SeasonName:'跨账号 / 赛季汇总',SeasonStart:Math.min(...ss.map(s=>s.SeasonStart)),SeasonEnd:Math.max(...ss.map(s=>s.SeasonEnd)),DataAsOf:Math.max(...ss.map(s=>s.DataAsOf)),ListComplete:ss.every(s=>s.ListComplete),Demo:ss[0].Demo,OfficialSummary:null,ImportSources:ss.flatMap(s=>s.ImportSources),Warnings:['按账号记录累计；同一对局若被多个账号导入，各账号分别计一次。',...ss.flatMap(s=>s.Warnings.map(w=>s.Name+' / '+s.SeasonName+'：'+w))],MergeNote:'',Battles:battles};}
+function playerChoices(stats, prefix) {
+ const totals = new Map(), seen = new Map();
+ for (const row of stats) totals.set(row.Name, (totals.get(row.Name) || 0) + 1);
+ // Keep the original order for ties in the stats list.
+ const choices = stats.slice().sort((a,b) => b.Games - a.Games || a.Name.localeCompare(b.Name) || a.Identity.localeCompare(b.Identity));
+ return choices.map(row => {
+  const index = (seen.get(row.Name) || 0) + 1;
+  seen.set(row.Name, index);
+  const suffix = totals.get(row.Name) > 1 ? '（同名 ' + index + '）' : '';
+  return {Value: prefix + row.Identity, Name: row.Name + suffix, Games: row.Games};
+ });
+}
+function mateChoices(s,m){return playerChoices(mates(s,m),'@mate:');}
+function aggregate(sources){
+ if(!sources.length)return null;
+ const unique=new Map();
+ for(const source of sources){
+  // Validation normalizes missing fields. Only mutate our own copy.
+  const s=validate(copy(source)),k=key(s),prior=unique.get(k);
+  unique.set(k,prior?combine(prior,s).Data:s);
+ }
+ const ss=[...unique.values()].sort((a,b)=>key(a).localeCompare(key(b)));
+ if(ss.some(s=>s.Demo)&&ss.some(s=>!s.Demo))throw Error('演示数据与真实数据不能一起汇总');
+ const battles=[];
+ for(const s of ss){
+  const sourceKey=key(s),sourceLabel=s.Name+' / '+s.SeasonName+' / '+s.GameCode;
+  for(const b of s.Battles){
+   const row=copy(b);
+   row.Id=JSON.stringify([sourceKey,b.Id]);
+   row.OriginalId=b.Id;
+   row.ViewSourceKey=sourceKey;
+   row.ViewSourceLabel=sourceLabel;
+   row.ViewGameCode=s.GameCode;
+   battles.push(row);
+  }
+ }
+ return {Format:'XZY-BattleView',IsAggregate:true,ViewSources:ss,Uid:'',Name:new Set(ss.map(s=>s.GameCode+'|'+s.Uid)).size+' 个账号',GameCode:'多区服',SeasonCode:0,SeasonName:'跨账号 / 赛季汇总',SeasonStart:Math.min(...ss.map(s=>s.SeasonStart)),SeasonEnd:Math.max(...ss.map(s=>s.SeasonEnd)),DataAsOf:Math.max(...ss.map(s=>s.DataAsOf)),ListComplete:ss.every(s=>s.ListComplete),Demo:ss[0].Demo,OfficialSummary:null,ImportSources:ss.flatMap(s=>s.ImportSources),Warnings:['按账号记录累计；同一对局若被多个账号导入，各账号分别计一次。',...ss.flatMap(s=>s.Warnings.map(w=>s.Name+' / '+s.SeasonName+'：'+w))],MergeNote:'',Battles:battles};}
 
 function teams(s,m,versus,filter={}){const bs=rows(s,m).filter(b=>hasTeam(b)&&(!filter.mine||b.MyRoles.some(r=>r.Id===filter.mine))&&(!filter.ally||b.AllyRoles.some(r=>r.Id===filter.ally))&&matchesMate(b,filter.mate||''));return group(bs,b=>JSON.stringify([b.MyTeamRoles.map(r=>r.Id).sort(),versus?b.EnemyTeamRoles.map(r=>r.Id).sort():[]]),b=>({Mine:b.MyTeamRoles,Enemy:versus?b.EnemyTeamRoles:[]}));}
-function mates(s,m,filter=''){const groups=new Map();for(const b of rows(s,m)){if((m!==0&&m<20)||b.DetailStatus!=='ok'||(!b.AllyUid&&!b.AllyName)||!matchesMate(b,filter))continue;const k=mateKey(b);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(b);}return [...groups].map(([Identity,bs])=>{bs.sort((a,b)=>b.Start-a.Start);const b=bs[0];return {...counts(bs),Identity,GameCode:b.ViewGameCode||'',Uid:b.AllyUid||'',Name:bs.find(x=>x.AllyName)?.AllyName||'未知昵称',Basis:b.AllyUid?'UID':'昵称',Roles:group(bs.flatMap(b=>unique(b.AllyRoles).map(role=>({...b,role}))),b=>b.role.Id,b=>({Role:b.role}))};}).sort((a,b)=>b.Games-a.Games||b.Wins-a.Wins);}
+function mateSummary(s,m,filter=''){
+ const battles=rows(s,m),groups=new Map();
+ let recorded=0;
+ for(const b of battles){
+  if((m!==0&&m<20)||b.DetailStatus!=='ok'||(!b.AllyUid&&!b.AllyName))continue;
+  // Count coverage before filtering. A player may have used different names across games.
+  recorded++;
+  if(!matchesMate(b,filter))continue;
+  const k=mateKey(b);
+  if(!groups.has(k))groups.set(k,[]);
+  groups.get(k).push(b);
+ }
+ const players=[...groups].map(([Identity,bs])=>{
+  bs.sort((a,b)=>b.Start-a.Start);
+  const b=bs[0];
+  return {...counts(bs),Identity,GameCode:b.ViewGameCode||'',Uid:b.AllyUid||'',Name:bs.find(x=>x.AllyName)?.AllyName||'未知昵称',Basis:b.AllyUid?'UID':'昵称',Roles:group(bs.flatMap(b=>unique(b.AllyRoles).map(role=>({...b,role}))),b=>b.role.Id,b=>({Role:b.role}))};
+ }).sort((a,b)=>b.Games-a.Games||b.Wins-a.Wins);
+ return {Total:battles.length,Recorded:recorded,Players:players};
+}
+function mates(s,m,filter=''){return mateSummary(s,m,filter).Players;}
 
 function coverage(s,m){if(s.IsAggregate){const parts=s.ViewSources.map(x=>({Source:x,Coverage:coverage(x,m)}));return {Total:rows(s,m).length,Official:null,OfficialRate:null,Mismatch:parts.some(x=>x.Coverage.Mismatch),Text:'按账号记录累计，共 '+rows(s,m).length+' 场；同一局在不同账号中分别计数。'+parts.map(x=>x.Source.Name+' / '+x.Source.SeasonName+'：'+x.Coverage.Text).join(' ')};}if(m===0){const parts=modes.map(x=>coverage(s,x));return {Total:s.Battles.length,Official:null,OfficialRate:null,Mismatch:parts.some(x=>x.Mismatch),Text:'四模式合计 '+s.Battles.length+' 场（实际已取得逐场记录）。'+parts.map((x,i)=>label(modes[i])+'：'+x.Text).join(' ')};}const total=rows(s,m).length,summary=m===12?s.OfficialSummary?.T1:m===22?s.OfficialSummary?.T2:null;let Official=null,OfficialRate=null;if(summary?.TotalCnt!=null&&/^\d+$/.test(text(summary.TotalCnt))&&Number(summary.TotalCnt)<=2147483647)Official=Number(summary.TotalCnt);if(summary?.WinRate!=null&&text(summary.WinRate).trim()!==''&&Number.isFinite(Number(summary.WinRate))&&Number(summary.WinRate)>=0&&Number(summary.WinRate)<=1)OfficialRate=Number(summary.WinRate)*100;const mismatch=Official!=null&&(Official!==total||(total>0&&OfficialRate!=null&&Math.abs(100*rows(s,m).filter(b=>b.Result==='win').length/total-OfficialRate)>.0051));return {Total:total,Official,OfficialRate,Mismatch:mismatch,Text:Official==null?'仅统计已取得逐场记录；未取得此模式的可核对汇总。':'官网 '+Official+' 场'+(OfficialRate==null?'':' / 胜率 '+OfficialRate.toFixed(2)+'%')+'；已取得 '+total+' 场'+(Official>total?'，缺少 '+(Official-total)+' 场':Official<total?'，比汇总多 '+(total-Official)+' 场':'，场数一致')+(mismatch&&Official===total?'；胜率与官网汇总不一致':'')+'。'};}
 function csv(s,kind,aggregate=false){const quote=x=>{let v=text(x);if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"';};let header,data=[];if(kind==='pairs'){header=['模式','我方角色','敌方阵容角色','样本场数','胜场','负场','胜率','口径','赛季','数据范围核对'];for(const m of aggregate?[0]:modes)for(const r of pairs(s,m))data.push([label(m),r.Mine.Name,r.Enemy.Name,r.Games,r.Wins,r.Losses,r.Rate,m===0?'四模式角色共同出现的整场结果（1v1阵容 / 2v2本人）':m<20?'双方出战阵容角色共同出现的整场结果':'本人角色与敌方阵容角色共同出现的整场结果',s.SeasonName,coverage(s,m).Text]);}else if(kind==='teams'){header=['模式','统计类型','我方组合','敌方组合','样本场数','胜场','负场','胜率','赛季','数据范围核对'];for(const m of aggregate?[0]:[21,22])for(const v of [false,true])for(const r of teams(s,m,v))data.push([label(m),v?'组合对位':'组合表现',teamName(r.Mine),teamName(r.Enemy),r.Games,r.Wins,r.Losses,r.Rate,s.SeasonName,coverage(s,m).Text]);}else{header=['模式','队友昵称','共同场数','胜场','负场','胜率','队友角色场数与胜率','赛季','数据范围核对'];for(const m of aggregate?[0]:[21,22])for(const r of mates(s,m))data.push([label(m),r.Name,r.Games,r.Wins,r.Losses,r.Rate,r.Roles.map(x=>x.Role.Name+' '+x.Games+' 场 / '+x.Rate).join('；'),s.SeasonName,coverage(s,m).Text]);}return '\ufeff'+[header,...data].map(r=>r.map(quote).join(',')).join('\r\n');}
@@ -60,6 +114,6 @@ function scoreCsv(s){
 
 function opponentKey(b,p,region){return JSON.stringify([b.ViewGameCode||region||'',p.Uid?'uid':'name',p.Uid||p.Name||'']);}
 function opponents(s,m,filter=''){const groups=new Map();for(const b of rows(s,m)){const uniquePlayers=new Map((b.EnemyTeamPlayers||[]).filter(p=>p.Uid||p.Name).map(p=>[opponentKey(b,p,s.GameCode),p]));for(const [identity,p] of uniquePlayers){if(!groups.has(identity))groups.set(identity,[]);groups.get(identity).push({Player:p,Result:b.Result,Start:b.Start,Id:b.Id});}}return [...groups].map(([Identity,bs])=>{bs.sort((a,b)=>b.Start-a.Start||a.Id.localeCompare(b.Id));const p=bs[0].Player;return {...counts(bs),Identity,Uid:p.Uid,Name:bs.find(x=>x.Player.Name)?.Player.Name||'未知昵称',Basis:p.Uid?'UID':'昵称',Roles:group(bs.flatMap(b=>unique(b.Player.Roles).map(role=>({...b,role}))),x=>x.role.Id,x=>({Role:x.role}))};}).filter(r=>!filter||(filter.startsWith('@opponent:')?r.Identity===filter.slice(10):r.Name.toLocaleLowerCase().includes(filter.toLocaleLowerCase()))).sort((a,b)=>b.Games-a.Games||a.Name.localeCompare(b.Name));}
-function opponentChoices(s,m){const rs=opponents(s,m).sort((a,b)=>b.Games-a.Games||a.Name.localeCompare(b.Name)||a.Identity.localeCompare(b.Identity)),numbers=new Map();return rs.map(r=>{const n=(numbers.get(r.Name)||0)+1;numbers.set(r.Name,n);return {Value:'@opponent:'+r.Identity,Name:r.Name+(rs.filter(x=>x.Name===r.Name).length>1?'（同名 '+n+'）':''),Games:r.Games};});}
-root.Battle={removeSources,opponents,opponentKey,opponentChoices,aggregate,mateKey,matchesMate,mateChoices,copy,label,modes,lossless,decode,validate,key,combine,empty,archiveValidate,importFiles,importText,rows,rate,counts,roles,pairs,teams,mates,hasTeam,teamName,coverage,csv,sortStats,scoreSeries,scoreCsv,beijingDate};if(typeof module!=='undefined')module.exports=root.Battle;
+function opponentChoices(s,m,stats=opponents(s,m)){return playerChoices(stats,'@opponent:');}
+root.Battle={removeSources,opponents,opponentKey,opponentChoices,aggregate,mateKey,matchesMate,mateChoices,copy,label,modes,lossless,decode,validate,key,combine,empty,archiveValidate,importFiles,importText,rows,rate,counts,roles,pairs,teams,mateSummary,mates,hasTeam,teamName,coverage,csv,sortStats,scoreSeries,scoreCsv,beijingDate};if(typeof module!=='undefined')module.exports=root.Battle;
 })(typeof window==='undefined'?globalThis:window);

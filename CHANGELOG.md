@@ -1,4 +1,186 @@
-# 更新记录
+# 更新日志 / Changelog
+
+当前源码：**Windows v1.53.0 / Android v1.53.0（versionCode 54）**。
+
+此前的逐版本日志从 **PC v1.12／Android v1.13** 到 **Android v1.51**。Windows 与 Android 曾独立迭代，以下按原记录标明实际更新的平台及另一端版本，不把两端版本号强行对应，也不补造缺失的发布日期。
+
+历史条目描述该版本当时的行为。后续改动以新版本及 [README](README.md) 为准，例如 v1.45 加入的周榜批量下载、搜索和导入导出控件已在 v1.48 移除。
+
+<a id="release-153"></a>
+## v1.53.0 · Windows 与 Android
+
+- 在设置顶部加入“检查更新”，手动查询 GitHub 正式发布记录。按平台独立比较附件版本，显示日期、大小及更新说明。
+- 发现新版后，可通过系统浏览器下载 Windows ZIP 或 Android APK。过滤预发布、草稿和源码附件，当前版本相同或更高时隐藏下载按钮。
+- 支持中日文界面。网络错误或访问受限时可重试或打开项目发布页。
+
+## 版本索引
+
+| 发布记录 | 主要更新 |
+| --- | --- |
+| [Android v1.51.0](#release-151) | 逐场记录昵称候选、顶部刷新、汇总默认选择及 BABLE 背景更新。 |
+| [v1.50 / Android 1.50.0](#release-150) | 逐场记录新增参战玩家昵称搜索。 |
+| [v1.49 / Android 1.49.0](#release-1) | 2v2 详情整行红蓝渐变增加背景透视，透明度为当前主题减 10 个百分点，最低 0%；默认 30% → 20%；直接绘制原始背景后叠加行底色，避免不透明底板或多层遮罩影响实际透明度，文字和头像保持清晰。 |
+| [v1.48 / Android 1.48.0](#release-2) | 删除角色周榜中的多周下载、排序下拉、搜索、重复说明及周榜导入导出操作区，PC 和安卓同步；分数段缩写并固定在一行，保留多选合并；原始查询区间与历史缓存不变。 |
+| [v1.47 / Android 1.47.0](#release-3) | 角色胜率榜按官网模式显示：每个角色一行，排名、头像和名称在左，胜率／登场率／Ban率固定并列在右，共用表头；点击百分比表头升降序排列，与现有排序控件同步；多分数段 Ban率仍显示范围。 |
+| [v1.46 / Android 1.46.0](#release-4) | 角色胜率榜默认同时显示胜率、Ban率、登场率；安卓三项位于折叠卡片的可见部分，无需逐一切换或展开；排序只调整角色顺序；展开仍可查看各分数段明细，合并 Ban率继续保留范围。PC 三类数据固定同表展示。 |
+| [v1.45 / Android 1.45.0](#release-5) | 将独立角色每周天梯胜率分析整合到“排行榜 → 角色胜率榜”，保持八个主菜单。PC 和安卓同步支持；获取最新已发布周、指定历史周、最近多周；逐分段进度、停止、缓存和失败保留。 |
+| [PC 1.44 / Android 1.44.0](#release-6) | 战后详情的蓝色胜方行和红色负方行改为从左深到右浅的柔和渐变，深浅主题分别配色；每位玩家整行共用一条渐变：安卓单元格透明显示行底色，PC 一次绘制整行，避免头像栏与数据列的色块接缝；手机上下分排时仍对齐同一横向渐变。 |
+| [PC 1.43（Android 保持 1.42.0）](#release-7) | 修复滚动时复用旧画面像素使背景随内容移动、出现横向接缝和局部变形的问题。滚动完成后按窗口坐标完整重绘滚动视口及子控件，保留图片比例与自定义裁剪；覆盖逐场记录大画布、分数走势图、数据表格、赛季概览、右侧栏和设置页；支持滚轮、滚动条及滚动布局变化。连续滚动合并重绘请求，无后台持续刷新。 |
+| [Android 1.42.0（PC 保持 1.40）](#release-8) | “对局详情”按钮移到逐场记录中央的分数增减下方，同一个按钮控制展开、收起；箭头随状态变化，按钮文字保持一致，避免日语或大字号改变按钮高度。读屏展开状态和操作名称同步更新；取消展开时自动将数据表移到顶部的滚动逻辑；展开保留当前滚动位置，仅在按钮被固定菜单遮住时校正，收起无需先手动移动画面。 |
+| [Android 1.41.0（PC 保持 1.40）](#release-9) | 官网导出提示框加入“收起”，开始后台获取后自动隐藏到顶部菜单；可随时展开查看进度、停止，收起时官网页面可直接操作。完成和失败只更新状态，不自动弹出遮挡页面；顶部操作压缩为 40dp 按钮行和单行状态，账号切换与增量获取开关归入账号下拉菜单；点击状态可查看完整消息。 |
+| [PC 1.40 / Android 1.40.0](#release-10) | 战后详情取消横向滚动：安卓窄屏改为身份信息在上、全部指标在下的紧凑布局，输出、K/D 等六项指标同时显示；1v1 保留第七项存活角色。宽屏仍以对齐表格显示，PC 详情按窗口宽度自适应；胜方队伍固定蓝色并排在上方，负方队伍固定红色并排在下方，不随我方／敌方身份变化；统一整行纯色底，消除身份栏与数据列的色块色差；本人箭头、昵称、角色和四人分数保留。 |
+| [PC 1.39 / Android 1.39.0](#release-11) | 按提供的 2v2 战后结算截图重做逐场详情：我方蓝色、敌方红色，每人一行，按列对齐输出伤害、K/D、解围、击败友军、被锁定比例及击败觉醒敌人。本人箭头突出，保留四人分数；1v1 同款布局并保留存活角色；安卓详情保持下拉展开，玩家身份栏固定、数据区域横向滚动，适配小屏、横屏及各档字号；重新渲染时保留已展开详情和横向位置。PC 详情窗口改为游戏风格数据表，窄窗口和大字号可滚动查看。 |
+| [PC 1.38 / Android 1.38.0](#release-12) | 自定义背景增加裁剪界面：按当前程序画面比例显示取景框，可拖动图片、1–4 倍缩放、重置，确认后保存；取消保留原背景。PC 支持滚轮与缩放条，安卓支持双指与缩放条；新增“调整显示区域”，可重新裁剪已保存的自定义背景。保留去除元数据并限制尺寸的完整图片副本和取景位置，重新取景可选择上次排除的区域；原始用户文件不修改。 |
+| [PC 1.37 / Android 1.37.0](#release-13) | 移除各分析菜单里的说明入口，将统计口径、角色积分、队伍/玩家统计、分数区间、排行榜、背景透明度、导入导出与使用方法统一放到设置最下方“使用说明”，按功能分组展开查看；说明迁移保留原有动态数据引用，不重复创建说明；分析菜单中的对局详情、角色明细、刷新操作状态和后台进度保留。PC 对局详情的通用说明也归入设置。 |
+| [PC 1.36 / Android 1.36.0](#release-14) | 设置中的外观选项调整为“主题颜色 → 背景图片 → 透明度”，保留自定义背景的选择与预览；深浅主题透明度改为下拉选项，提供 0%–100%、每档 5%，首次默认均为 30%；即时应用并分别保存。已有设置继续继承，旧版手动输入的非整档数值也保留。 |
+| [PC 1.35 / Android 1.35.0](#release-15) | 设置中交换透明度与背景选择的位置：先调整深浅主题透明度，再选择背景图片；新增“选择本机背景图片”，导入后自动选择“自定义背景”，可重复选择替换图片，也可随时切回内置阵营背景或无背景。选择取消、格式无效或处理失败时保留原图。 |
+| [PC 1.34 / Android 1.34.0](#release-16) | “对手角色”菜单增加对手角色下拉筛选，默认全部角色，可与“我的角色”和最少场数组合使用；显示所选对位的场数、胜负和胜率；下拉列表使用当前账号、赛季和模式的已取得角色，支持四种模式与跨账号赛季汇总。切换范围保留有效选择，不存在的角色恢复为全部角色；安卓改变筛选后重置对位分页，支持即时中日文切换。 |
+| [Android 1.33.0 / PC 仍为 1.31](#release-17) | 修复语言切换后上下固定菜单仍显示旧语言的问题；在当前页面即时更新，不再依赖页面重载或重启应用；翻译缓存保留原文，每次根据当前语言重新翻译，支持中日文反复切换；固定菜单空间同步重新计算。 |
+| [Android 1.32.0 / PC 仍为 1.31](#release-18) | 安卓十八张背景改用 WebP，保留原始分辨率和完整深浅两套图片，资源从约 5.73 MB 降至 1.03 MB；删除头像脚本里的重复 PNG 数据，改用本地 WebP；由当前有效头像逐张无损生成，修正旧资源与映射不一致，77 个头像均可离线读取，解码像素与原头像一致。 |
+| [PC 1.31 / Android 1.31.0](#release-19) | 增加九款浅色主题背景：白色石材、深灰浅石刻，中心图案与上下边框同色，取消中心外缘淡出；不添加 Logo 之外的文字；背景仍按九个阵营名称选择。浅色主题自动加载对应石刻图，深色主题保留原图，切换时沿用阵营与各主题透明度；首次默认 BABEL 与 30% 透明度。 |
+| [Android 1.30.0 / PC 仍为 1.29](#release-20) | 安卓逐场记录移除对手栏的“交手场数 / 你的胜率”，独立对手统计与排行榜统计保留；逐场卡片改为头像与玩家信息横排，常规 2v2 卡片高度约为原来的一半；保留四人分数、胜负、本人分差和详情入口。伤害、击败 / 退场汇总移入展开详情。大字号与长角色名称可自动撑高，不裁切内容。 |
+| [PC 1.29 / Android 仍为 1.28.0](#release-21) | 修复独立账号浏览器的 v1.8 导出书签点击无反应：按 UTF-8 编码保存脚本，避免浏览器移除换行后截断行注释。升级为 v1.9，并更新移入其他收藏夹的旧书签；PC 登录资料改为固定的本机用户目录，之后更换版本文件夹仍沿用账号网页。自动迁移程序旁的旧资料，也可在官网多账号网页窗口选择“迁移旧版账号网页”。完整保留浏览器登录资料与账号对应关系，改正下载目录；已保存账号不覆盖，原资料保留，运行中的源浏览器禁止迁移。 |
+| [PC 1.28 / Android 1.28.0](#release-22) | 官网获取与文件导出均增加主界面可见进度。已知详情总量与文件写入显示真实百分比；等待验证、扫描列表、准备和校验阶段显示进行中；PC JSON、全部赛季备份及 CSV 导出移入后台任务，显示进度窗口并可取消，校验和成功完成后才替换目标文件。 |
+| [PC 1.27 / Android 1.27.0](#release-23) | 安卓顶部固定筛选区与底部菜单始终不透明，区内按钮和下拉框也恢复实色，避免背景及滚动内容透出；两端深浅主题默认透明度改为 30%；保留已保存的选择，默认背景仍为 BABEL。正文背景仍支持 0–100% 独立调整。 |
+| [PC 1.26 / Android 1.26.0](#release-24) | 设置加入浅色、深色主题各自的 0–100% 透明度，实时预览并保存；只调整界面底色，不淡化文字与头像。说明默认折叠；透明度随主题自动切换，背景图、字体、语言、战绩与已修复的官网角色目录获取流程保留。 |
+| [PC 1.25（Android 仍为 1.25.0）](#release-25) | PC 成品同步更新官网自动刷新、手动导出及中日文书签指南，角色目录改用 `role_list`；检查发现旧 PC 版也误用了 `roles`，但目录失败只添加提示，继续获取详情，不会触发安卓旧版的中断问题。 |
+| [Android 1.25.0（PC 仍为 1.23）](#release-26) | 修正角色目录接口：从误用的账号接口 `roles` 改为官网可用的角色图鉴 `role_list`，避免完成列表查询后因目录 401 而中断所有逐场详情；角色目录服务异常时继续获取详情并记录提示；目标账号切换、网页未登录及战绩接口验证失效仍会停止，防止混入其他账号记录。 |
+| [Android 1.24.0（PC 仍为 1.23）](#release-27) | 修复官网网页可用、后台却提示登录失效的获取通道问题：后台在对应账号的独立浏览器环境发出同源请求，复用完整登录会话；不再复制 Token 和首页 Cookie 到另一套 HTTP 组件；保留后台运行、最多四个并发请求、快速／全量刷新、重复跳过及中断记录恢复。每次请求前后核对账号和区服，避免切换账号时混入其他账号的数据。 |
+| [PC 1.23 / Android 1.23.0](#release-28) | 设置新增背景图片选择：九款阵营浅浮雕图片和默认无图选项，离线可用，重启与切换主题、语言后保留选择；背景沿用 Logo 边缘淡出效果。文字增加细描边，结合数据区域底色，兼容深浅主题和原有字号档位。 |
+| [Android 1.22.0（PC 仍为 1.21）](#release-29) | 修正部分刘海屏控件被遮挡的问题：Android 8–10 也使用原生安全边距，Android 11 及以上同时预留稳定系统栏、刘海和瀑布屏边距；主界面及八个独立官网账号网页共用安全布局；安全边距作用于 WebView 的父容器，固定菜单及原生按钮共同避让。 |
+| [PC 1.21 / Android 1.21.0](#release-30) | 日语切换覆盖全部软件界面：菜单、按钮、下拉筛选、表格、说明、进度、错误和弹窗，保留玩家昵称及原始战绩；修正队友及对手下拉框默认项仍为中文的问题。 |
+| [PC 1.20 / Android 1.20.0](#release-31) | 天梯分数走势图下方的表格删除“首记录前”列，其他列继续显示；战前分数据仍用于分数变化和区间统计；完整 CSV 导出继续保留该字段。 |
+| [PC 1.19 / Android 1.19.0](#release-32) | 刷新新增“快速刷新战绩”（默认）和“全量刷新战绩”，保存选择，刷新期间固定当前方式；快速刷新先扫描本机当前账号、服务器、赛季的最新对局，四种模式分别判断；确认最新记录的对局 ID、时间及基本字段重合后停止该模式的翻页。 |
+| [PC 1.18 / Android 1.18.0](#release-33) | 走势图下方“分数覆盖”列改为“当日场数／胜率”，缺少分数的日期也保留战绩行，CSV 增加每日胜场与胜率；新增自定义分数区间统计：按本人战前天梯分判断，包含上下限，留空不限；沿用账号、赛季、模式及日期范围，缺少战前分不计入。 |
+| [Android 1.17.0（PC 保持 1.16）](#release-34) | 修复底部八个菜单被系统三键导航栏遮挡的问题：原生容器避让系统栏、刘海和键盘，WebView 使用实际可用区域；主界面及八个官网账号网页共用适配；恢复前台、横竖屏切换时重新请求安全区域。 |
+| [PC 1.16 / Android 1.16.0](#release-35) | 修复排行榜遗漏跨服务器玩家交手场数与胜率的问题：本人账号的服务器不再限制对手 UID 匹配；保持账号、赛季、模式及跨账号汇总范围；同局同一对手只计一次，队友不纳入。 |
+| [Android 1.15.0（PC 保持 1.14）](#release-36) | 战绩文件在后台读取、解析和合并，导入期间显示处理进度；不支持 Worker 的 WebView 自动回退；多文件批量合并后一次保存，减少重复解析、整库复制和重复写盘；相同对局直接跳过重复复制。 |
+| [PC 1.14 / Android 1.14.0](#release-37) | 设置新增按账号、赛季范围删除本机战绩；确认场数后自动备份，可合并恢复上次删除；删除后更新统计、账号选择和汇总范围；同名账号与不同区服分别处理。 |
+| [PC 1.13](#release-38) | 队友角色场次与胜率从主表移至独立展开区，每个角色一行；PC 图标采用安卓端同款“战绩”图标。 |
+| [PC 1.12 / Android 1.13](#release-39) | 首次启动默认字体改为 100%，保留已有字号设置；PC 对手角色统计改为独立展开区，支持角色逐行查看。 |
+
+<a id="release-151"></a>
+
+## Android v1.51.0
+
+- 逐场记录按对局数排列昵称候选，点选后按完整昵称筛选。玩家信息先显示昵称，再显示角色，本人昵称带箭头。
+- 刷新按钮移至顶部模式区，设置中选择刷新方式。账号与汇总列表显示区服，进入汇总时预选当前区服和 UID 的赛季，可一键全选。
+- 精简概览中的分数覆盖文字，更新深浅主题的 BABLE 浅浮雕背景。
+
+<a id="release-150"></a>
+
+## v1.50 / Android 1.50.0
+
+- 电脑和安卓均可按本人、队友或对手的部分昵称筛选当前范围的对局。安卓昵称搜索可与三项角色筛选叠加。
+
+<a id="release-1"></a>
+
+## v1.49 / Android 1.49.0
+
+- 2v2 详情整行红蓝渐变增加背景透视，透明度为当前主题减 10 个百分点，最低 0%；默认 30% → 20%。
+- 直接绘制原始背景后叠加行底色，避免不透明底板或多层遮罩影响实际透明度，文字和头像保持清晰。
+- 1v1 匹配与天梯详情恢复我方左、对手右的并排布局，完整保留分数和各项数据，无横向滚动。
+- PC 与安卓同步，检查中日文、深浅主题、多档字号、透明度边界和实际像素混色。安卓未实机验证。
+
+<a id="release-2"></a>
+
+## v1.48 / Android 1.48.0
+
+- 删除角色周榜中的多周下载、排序下拉、搜索、重复说明及周榜导入导出操作区，PC 和安卓同步。
+- 分数段缩写并固定在一行，保留多选合并；原始查询区间与历史缓存不变。
+- 点击表头排序；选择未缓存或未完整缓存的历史期后自动获取，失败保留已完成分段。
+- 检查中日文、主题、320／393／852 像素宽度与七档字号下的一行分段、完整区间和表头排序。安卓未实机验证，联网逻辑未改动。
+
+<a id="release-3"></a>
+
+## v1.47 / Android 1.47.0
+
+- 角色胜率榜按官网模式显示：每个角色一行，排名、头像和名称在左，胜率／登场率／Ban率固定并列在右，共用表头。
+- 点击百分比表头升降序排列，与现有排序控件同步；多分数段 Ban率仍显示范围。
+- 列表使用一位小数，不改变存储、计算和 CSV 精度；保留分数段明细、主题和字号适配。
+- 两端布局、数据和表头排序检查通过；安卓尚未实机验证。联网逻辑未改动。
+
+<a id="release-4"></a>
+
+## v1.46 / Android 1.46.0
+
+- 角色胜率榜默认同时显示胜率、Ban率、登场率；安卓三项位于折叠卡片的可见部分，无需逐一切换或展开。
+- 排序只调整角色顺序；展开仍可查看各分数段明细，合并 Ban率继续保留范围。PC 三类数据固定同表展示。
+- 检查中日文、深浅主题、多档字号、窄屏适配和两端排序、数据展示。安卓尚未进行实机验证。
+
+<a id="release-5"></a>
+
+## v1.45 / Android 1.45.0
+
+- 将独立角色每周天梯胜率分析整合到“排行榜 → 角色胜率榜”，保持八个主菜单。PC 和安卓同步支持。
+- 获取最新已发布周、指定历史周、最近多周；逐分段进度、停止、缓存和失败保留。
+- 1v1／2v2 独立，多分数段合并、胜率／登场率／Ban率排序、角色搜索、头像、分段数据和周胜率走势。
+- 兼容原 XZY-WeeklyRank JSON；按周／模式／分段去重，以采集时间更新，支持备份与 CSV。
+- 按名称映射不同官网角色编号库，防止头像及日文名称错配。
+- 2v2 估算使用分段占比 × 角色登场率；1v1 明示均值，Ban率保留范围。全部说明集中在设置。
+- 官网公开接口、两端界面、中日文、主题和多档字号检查通过。PC 原生 HTTPS 因当前受限环境的 TLS 初始化失败，尚待普通桌面环境确认；Android 尚未进行实机验证。
+
+<a id="release-6"></a>
+
+## PC 1.44 / Android 1.44.0
+
+- 战后详情的蓝色胜方行和红色负方行改为从左深到右浅的柔和渐变，深浅主题分别配色。
+- 每位玩家整行共用一条渐变：安卓单元格透明显示行底色，PC 一次绘制整行，避免头像栏与数据列的色块接缝；手机上下分排时仍对齐同一横向渐变。
+- 保留胜方置顶、完整指标和四人分数、无横向滚动及分数下方的展开按钮；回归检查实际背景像素、中日文、深浅主题与各档字号。
+- Post-battle winner/loser rows now use soft blue/red gradients from darker left to lighter right on Windows and Android, with separate light/dark palettes. Each complete row shares one continuous gradient without cell seams.
+- PC／Androidのリザルト行を、左が濃く右が淡い青・赤のグラデーションに変更。ライト・ダーク別に配色し、行全体で同じ背景を共有することで列間の継ぎ目を防ぎます。
+
+<a id="release-7"></a>
+
+## PC 1.43（Android 保持 1.42.0）
+
+- 修复滚动时复用旧画面像素使背景随内容移动、出现横向接缝和局部变形的问题。滚动完成后按窗口坐标完整重绘滚动视口及子控件，保留图片比例与自定义裁剪。
+- 覆盖逐场记录大画布、分数走势图、数据表格、赛季概览、右侧栏和设置页；支持滚轮、滚动条及滚动布局变化。连续滚动合并重绘请求，无后台持续刷新。
+- 深浅主题、内置与自定义背景、透明度和原有内容滚动方式保持不变；加入原生滚动、子窗口重绘区域、背景像素对齐及旧逻辑对照验证。
+- Fixed Windows backgrounds moving or tearing during scrolling. Scrollable viewports and child surfaces now repaint against window coordinates after native scrolling, with coalesced redraws. Image proportions, custom crops and appearance settings are preserved.
+- Windowsでスクロール時に背景が動く・横にずれる問題を修正。スクロール後に表示領域と子コントロールをウィンドウ座標で再描画し、連続した再描画要求をまとめます。画像比率、トリミング、外観設定は維持します。
+
+<a id="release-8"></a>
+
+## Android 1.42.0（PC 保持 1.40）
+
+- “对局详情”按钮移到逐场记录中央的分数增减下方，同一个按钮控制展开、收起；箭头随状态变化，按钮文字保持一致，避免日语或大字号改变按钮高度。读屏展开状态和操作名称同步更新。
+- 取消展开时自动将数据表移到顶部的滚动逻辑；展开保留当前滚动位置，仅在按钮被固定菜单遮住时校正，收起无需先手动移动画面。
+- 保留 1v1/2v2 战后数据、角色筛选、四人分数、语言切换和重新渲染后的展开状态；补充真实坐标点击与固定菜单遮挡回归检查。
+- The match-detail button now sits below the score change. Opening preserves the current scroll position so the same button remains reachable for closing; only fixed-menu obstruction is corrected. Accessible state, filters and result data are preserved.
+- 対戦詳細ボタンをポイント増減の下に移動しました。展開時の自動スクロールをやめ、同じボタンで閉じられる位置を維持します。固定メニューで隠れた場合だけ位置を補正し、読み上げ状態・フィルター・対戦データを維持します。
+
+<a id="release-9"></a>
+
+## Android 1.41.0（PC 保持 1.40）
+
+- 官网导出提示框加入“收起”，开始后台获取后自动隐藏到顶部菜单；可随时展开查看进度、停止，收起时官网页面可直接操作。完成和失败只更新状态，不自动弹出遮挡页面。
+- 顶部操作压缩为 40dp 按钮行和单行状态，账号切换与增量获取开关归入账号下拉菜单；点击状态可查看完整消息。
+- 顶部状态每秒读取对应任务进度，仅在页面可见时刷新；返回账号网页可恢复后台任务状态，停止与完成保留原有记录合并流程。中日文同步更新。
+- Android export progress can collapse into the compact top menu and automatically collapses when background acquisition starts. Restore it to view progress or stop; completion never reopens the overlay. Account and incremental options move to a dropdown.
+- Androidの取得状況を上部メニューに格納でき、バックグラウンド取得開始時は自動的に折りたたみます。進捗確認・停止のため再表示でき、完了時も画面を遮りません。アカウントと差分取得の設定はメニューにまとめました。
+
+<a id="release-10"></a>
+
+## PC 1.40 / Android 1.40.0
+
+- 战后详情取消横向滚动：安卓窄屏改为身份信息在上、全部指标在下的紧凑布局，输出、K/D 等六项指标同时显示；1v1 保留第七项存活角色。宽屏仍以对齐表格显示，PC 详情按窗口宽度自适应。
+- 胜方队伍固定蓝色并排在上方，负方队伍固定红色并排在下方，不随我方／敌方身份变化；统一整行纯色底，消除身份栏与数据列的色块色差；本人箭头、昵称、角色和四人分数保留。
+- 点击展开时将数据区域移到顶部筛选下方；缺失值、MVP 边界和 UID 隐藏规则不变。中日文、深浅主题及各档字号均支持。
+- All result metrics now fit the available width without horizontal scrolling. Winning players always appear first in blue; losing players appear below in red, with self/team identity retained.
+- リザルトの全項目を画面幅内に表示し、左右スクロールを不要にしました。勝利チームは上段の青、敗北チームは下段の赤に固定し、自分・味方の表示を維持します。
+
+<a id="release-11"></a>
+
+## PC 1.39 / Android 1.39.0
+
+- 按提供的 2v2 战后结算截图重做逐场详情：我方蓝色、敌方红色，每人一行，按列对齐输出伤害、K/D、解围、击败友军、被锁定比例及击败觉醒敌人。本人箭头突出，保留四人分数；1v1 同款布局并保留存活角色。
+- 安卓详情保持下拉展开，玩家身份栏固定、数据区域横向滚动，适配小屏、横屏及各档字号；重新渲染时保留已展开详情和横向位置。PC 详情窗口改为游戏风格数据表，窄窗口和大字号可滚动查看。
+- 只展示实际记录，缺失数据不填零，锁定比例不转为秒数、不截断超 100% 值；只在记录支持时显示本人 MVP，不推测其他玩家 MVP。其他玩家 UID 继续隐藏，中日文和深浅主题均支持。
+- Game-style post-battle scoreboards on Windows and Android: one row per player, blue/red teams, aligned metrics, all player scores, mobile pinned identities and horizontal data scrolling. Missing data and UID privacy are preserved.
+- PC／Androidの対戦詳細をゲーム風リザルト表に変更。プレイヤーごとに1行、味方を青・敵を赤で表示し、各種データとポイントを整列。スマートフォンではプレイヤー欄を固定して左右スクロールできます。
+
+<a id="release-12"></a>
 
 ## PC 1.38 / Android 1.38.0
 
@@ -8,6 +190,8 @@
 - Added draggable/zoomable custom-background cropping with a viewport-shaped frame, reset and explicit confirmation. Both platforms retain a full local image copy and crop state for later adjustments; cancel keeps the previous wallpaper.
 - カスタム背景にドラッグ・拡大縮小・リセット対応のトリミングを追加。画面比率の枠で確認して適用でき、再調整用に画像全体のローカルコピーと範囲を保持します。
 
+<a id="release-13"></a>
+
 ## PC 1.37 / Android 1.37.0
 
 - 移除各分析菜单里的说明入口，将统计口径、角色积分、队伍/玩家统计、分数区间、排行榜、背景透明度、导入导出与使用方法统一放到设置最下方“使用说明”，按功能分组展开查看。
@@ -16,12 +200,16 @@
 - Moved help text from analysis pages to grouped, expandable sections at the bottom of Settings. Live progress, match details and controls remain in place. Windows help sections grow with text length and font size.
 - 各分析メニューの説明を設定最下部の「使い方・説明」に機能別で集約。取得状況や対戦詳細の操作は元の場所に残し、PCの長い説明も文字サイズに合わせて展開します。
 
+<a id="release-14"></a>
+
 ## PC 1.36 / Android 1.36.0
 
 - 设置中的外观选项调整为“主题颜色 → 背景图片 → 透明度”，保留自定义背景的选择与预览。
 - 深浅主题透明度改为下拉选项，提供 0%–100%、每档 5%，首次默认均为 30%；即时应用并分别保存。已有设置继续继承，旧版手动输入的非整档数值也保留。
 - Appearance settings now follow Theme → Background → Transparency. Separate light/dark opacity dropdowns offer 5% increments from 0% to 100%, defaulting to 30%, while preserving existing values.
 - 外観設定を「テーマ → 背景 → 透明度」の順に変更。両テーマの透明度を0%～100%・5%刻みの選択式にし、初期値30%と既存設定を保持します。
+
+<a id="release-15"></a>
 
 ## PC 1.35 / Android 1.35.0
 
@@ -32,6 +220,8 @@
 - Added a local custom-background picker on both platforms, after the transparency controls. Images are copied, resized and compressed locally without upload or modifying the original. Custom artwork persists across restarts and is shared by both themes.
 - 透明度設定と背景選択の順序を入れ替え、端末の画像をカスタム背景として選択できるようにしました。画像は端末内で縮小・圧縮して保存し、原本は変更せず、アップロードしません。両テーマで共用し、再起動後も保持します。
 
+<a id="release-16"></a>
+
 ## PC 1.34 / Android 1.34.0
 
 - “对手角色”菜单增加对手角色下拉筛选，默认全部角色，可与“我的角色”和最少场数组合使用；显示所选对位的场数、胜负和胜率。
@@ -40,6 +230,8 @@
 - Added an opponent-character filter to the character matchup page on Windows and Android, combined with the existing self-character and minimum-games filters. Current scope, aggregate views and both UI languages are supported.
 - PC／Androidの「相手キャラクター」メニューに相手キャラの絞り込みを追加。使用キャラ・最低対戦数と組み合わせて、現在の対象範囲や複数アカウント集計の相性成績を表示できます。
 
+<a id="release-17"></a>
+
 ## Android 1.33.0 / PC 仍为 1.31
 
 - 修复语言切换后上下固定菜单仍显示旧语言的问题；在当前页面即时更新，不再依赖页面重载或重启应用。
@@ -47,6 +239,8 @@
 - 保留当前账号、赛季、对战模式、统计排序、角色筛选和背景设置；角色名称在页面展示时更新。后台获取进度和任务按钮同步切换，玩家昵称保持原样。
 - Added immediate Android language switching for fixed menus, filters and background progress without reloading the page. Current selections and player names are preserved.
 - Androidの言語変更を即時反映。固定メニュー・フィルター・バックグラウンド取得状況を再起動なしで更新し、現在の選択とプレイヤー名を維持します。
+
+<a id="release-18"></a>
 
 ## Android 1.32.0 / PC 仍为 1.31
 
@@ -57,6 +251,8 @@
 - Reduced Android image assets with full-resolution WebP backgrounds and lossless local portraits/icons. Removed duplicated embedded image data, preserving all factions and offline availability.
 - Androidの背景を解像度を維持したWebPに変更し、重複する埋込み画像を削除。顔アイコンと起動アイコンは可逆圧縮で画素を保持し、オフライン表示と全背景を維持します。
 
+<a id="release-19"></a>
+
 ## PC 1.31 / Android 1.31.0
 
 - 增加九款浅色主题背景：白色石材、深灰浅石刻，中心图案与上下边框同色，取消中心外缘淡出；不添加 Logo 之外的文字。
@@ -64,6 +260,8 @@
 - 同步 PC 和安卓，处理图片异步加载顺序，避免快速切换主题或阵营后被旧图片覆盖。浅色图片缺失时使用同名原图，保留阵营选择；两版均不可用时使用无背景。
 - Added nine white-stone wallpapers for light mode. Both platforms automatically choose the light or dark edition of the same faction, preserving selection and per-theme transparency.
 - ライトテーマ用の白地・濃灰色の石彫り背景を9種類追加。PC／Androidとも同じ陣営名の背景をテーマに合わせて自動切替し、選択と透明度を保持します。
+
+<a id="release-20"></a>
 
 ## Android 1.30.0 / PC 仍为 1.29
 
@@ -73,6 +271,8 @@
 - Android match history now uses compact cards and separate self/ally/enemy character filters. Encounter summaries are removed from match cards; four-player scores and full details remain available.
 - Androidの対戦履歴をコンパクト化し、自キャラ・味方キャラ・敵キャラによる絞り込みに対応。カード内の対戦数・勝率表示を削除し、4人のポイントと詳細表示は保持。
 
+<a id="release-21"></a>
+
 ## PC 1.29 / Android 仍为 1.28.0
 
 - 修复独立账号浏览器的 v1.8 导出书签点击无反应：按 UTF-8 编码保存脚本，避免浏览器移除换行后截断行注释。升级为 v1.9，并更新移入其他收藏夹的旧书签。
@@ -80,6 +280,8 @@
 - 升级前关闭独立账号浏览器；迁移完成后重新打开，收藏夹应显示 v1.9。服务器实际使登录过期时仍需重新验证。战绩和界面设置仍可复制旧目录中的 data、ui-settings.json。
 - Fixed Windows bookmark URL normalization and added persistent account browser storage with safe legacy profile migration. Android remains at 1.28.0.
 - PCの出力ブックマークを修正し、ログイン情報をバージョンに依存しない場所に保存。旧版ブラウザープロファイルの安全な移行に対応。Androidは1.28.0のままです。
+
+<a id="release-22"></a>
 
 ## PC 1.28 / Android 1.28.0
 
@@ -90,6 +292,8 @@
 - Added visible collection/export progress, responsive preparation, real write percentages and completion/error states on both platforms.
 - 取得・エクスポートの進捗を両端末に表示。準備処理をバックグラウンド化し、実際の書込率と完了・失敗状態を表示します。
 
+<a id="release-23"></a>
+
 ## PC 1.27 / Android 1.27.0
 
 - 安卓顶部固定筛选区与底部菜单始终不透明，区内按钮和下拉框也恢复实色，避免背景及滚动内容透出。
@@ -97,12 +301,16 @@
 - Android fixed top/bottom controls are opaque. Both platforms default to 30% surface transparency, preserving saved settings and the default BABEL wallpaper.
 - Androidの上下固定メニューを不透明に変更。両端末の初期透明度を30%に変更し、保存済み設定と標準背景BABELは維持します。
 
+<a id="release-24"></a>
+
 ## PC 1.26 / Android 1.26.0
 
 - 设置加入浅色、深色主题各自的 0–100% 透明度，实时预览并保存；只调整界面底色，不淡化文字与头像。说明默认折叠。
 - 透明度随主题自动切换，背景图、字体、语言、战绩与已修复的官网角色目录获取流程保留。
 - Added independent light/dark surface transparency settings with live preview and local persistence. Text and avatars retain their opacity.
 - ライト／ダークテーマ別に透明度を設定でき、即時プレビューと端末保存に対応。文字とアイコンの不透明度は維持します。
+
+<a id="release-25"></a>
 
 ## PC 1.25（Android 仍为 1.25.0）
 
@@ -112,6 +320,8 @@
 - Windows acquisition scripts now use `role_list`; optional catalog failures remain nonfatal while match authentication failures still stop collection.
 - PC版の取得スクリプトも `role_list` に修正。一覧APIの失敗時は詳細取得を継続し、戦績APIの認証切れでは停止します。
 
+<a id="release-26"></a>
+
 ## Android 1.25.0（PC 仍为 1.23）
 
 - 修正角色目录接口：从误用的账号接口 `roles` 改为官网可用的角色图鉴 `role_list`，避免完成列表查询后因目录 401 而中断所有逐场详情。
@@ -119,6 +329,8 @@
 - 新增回归验证：目录 401、目录正常、详情验证失败与账号切换；保留后台并发、增量补齐和原签名覆盖安装。
 - Corrected the character catalog endpoint and kept optional catalog outages from aborting match details. Authentication and account guards remain enforced for match data.
 - キャラクター一覧のAPIを修正。一覧APIの一時的な失敗でも試合詳細の取得を継続し、戦績APIの認証とアカウント確認は維持します。
+
+<a id="release-27"></a>
 
 ## Android 1.24.0（PC 仍为 1.23）
 
@@ -133,6 +345,8 @@ English: Android background collection now reuses the corresponding account's br
 
 日本語: Androidのバックグラウンド取得が、対応するアカウントのブラウザーセッションを再利用するよう修正。同一オリジンの通信、アカウント分離、並列数の制限、中断・差分取得を維持します。アクセス拒否と認証切れを区別し、認証情報をエラーに表示しません。
 
+<a id="release-28"></a>
+
 ## PC 1.23 / Android 1.23.0
 
 - 设置新增背景图片选择：九款阵营浅浮雕图片和默认无图选项，离线可用，重启与切换主题、语言后保留选择。
@@ -144,6 +358,8 @@ English: Nine selectable offline faction backgrounds, persistent preferences, fi
 
 日本語: PC・Android版の設定に9種類の陣営背景を追加。選択した背景を端末に保存し、文字の縁取りと表示領域の背景色で読みやすさを確保します。画像が見つからない場合は標準背景に戻ります。
 
+<a id="release-29"></a>
+
 ## Android 1.22.0（PC 仍为 1.21）
 
 - 修正部分刘海屏控件被遮挡的问题：Android 8–10 也使用原生安全边距，Android 11 及以上同时预留稳定系统栏、刘海和瀑布屏边距。
@@ -151,6 +367,7 @@ English: Nine selectable offline faction backgrounds, persistent preferences, fi
 - 横竖屏切换及返回前台重新应用边距，键盘关闭后清除旧边距，避免重复留白。
 - 新增直接执行原生安全布局代码的模拟回归检查，覆盖 Android 8–16。浏览器布局检查覆盖中文、日文及七档字号；反馈机型仍需实际确认。
 
+<a id="release-30"></a>
 
 ## PC 1.21 / Android 1.21.0
 
@@ -160,11 +377,14 @@ English: Nine selectable offline faction backgrounds, persistent preferences, fi
 - 提供日文普通浏览器书签指南，更新软件管理的导出书签，保留其他书签和登录资料。
 - 新增完整译文一致性及实际 Windows 界面检查。
 
+<a id="release-31"></a>
 
 ## PC 1.20 / Android 1.20.0
 
 - 天梯分数走势图下方的表格删除“首记录前”列，其他列继续显示。
 - 战前分数据仍用于分数变化和区间统计；完整 CSV 导出继续保留该字段。
+
+<a id="release-32"></a>
 
 ## PC 1.19 / Android 1.19.0
 
@@ -173,6 +393,8 @@ English: Nine selectable offline faction backgrounds, persistent preferences, fi
 - 同一秒多局跨页时继续读取到边界之外，或读到空页；最新一局的缺失详情仍补取。列表顺序异常、缺少边界或重合未找到时采用完整扫描。
 - 明确区分快速查询完成与整份列表读完；局部扫描场数不直接与整赛季总数比较，合并后继续核对累计覆盖。
 - 全量刷新保留旧方式的列表扫描、去重、较早时间段复核及缺失详情补齐。后台获取、安全区域、字体、分数区间和统计功能保留。
+
+<a id="release-33"></a>
 
 ## PC 1.18 / Android 1.18.0
 
@@ -185,6 +407,8 @@ English: Nine selectable offline faction backgrounds, persistent preferences, fi
 - 取得结果先保存在本机，回到分析界面合并；定期保存中间记录，中断后可恢复并再次增量补齐。
 - 保留独立账号网页登录、长 ID、详情补齐、日文界面和系统导航避让；未进行安卓真机验证。详见 [后台获取说明](docs/BACKGROUND-FETCH.md)。
 
+<a id="release-34"></a>
+
 ## Android 1.17.0（PC 保持 1.16）
 
 - 修复底部八个菜单被系统三键导航栏遮挡的问题：原生容器避让系统栏、刘海和键盘，WebView 使用实际可用区域。
@@ -193,12 +417,16 @@ English: Nine selectable offline faction backgrounds, persistent preferences, fi
 - 极矮窗口中顶部筛选改为随内容滚动，底部菜单继续固定，保持按钮可点击。
 - 构建、模拟间距及移动视口测试通过；尚未在真实安卓设备上验证。适配说明见 [安卓窗口说明](docs/ANDROID-LAYOUT.md)。
 
+<a id="release-35"></a>
+
 ## PC 1.16 / Android 1.16.0
 
 - 修复排行榜遗漏跨服务器玩家交手场数与胜率的问题：本人账号的服务器不再限制对手 UID 匹配。
 - 保持账号、赛季、模式及跨账号汇总范围；同局同一对手只计一次，队友不纳入。
 - 排行榜只显示本人 UID 的规则保留，未知 UID 的旧记录继续使用已有的保守昵称匹配。
 - 新增两端跨服回归测试及 PC / 安卓榜单界面验证。
+
+<a id="release-36"></a>
 
 ## Android 1.15.0（PC 保持 1.14）
 
@@ -209,12 +437,16 @@ English: Nine selectable offline faction backgrounds, persistent preferences, fi
 - 保留长对局 ID、详情补齐、冲突回滚和原子保存；导入与删除、恢复操作排队，官网文件仅在保存成功后确认处理。
 - 性能对比与验证范围见 [导入性能说明](docs/IMPORT-PERFORMANCE.md)。
 
+<a id="release-37"></a>
+
 ## PC 1.14 / Android 1.14.0
 
 - 设置新增按账号、赛季范围删除本机战绩；确认场数后自动备份，可合并恢复上次删除。
 - 删除后更新统计、账号选择和汇总范围；同名账号与不同区服分别处理。
 - 新增简体中文／日文切换，保存语言偏好；现有角色按日本 Wiki 的日文名称显示。
 - 原始战绩 JSON 与昵称不随语言切换修改，角色头像继续按原编号关联。
+
+<a id="release-38"></a>
 
 ## PC 1.13
 
@@ -223,13 +455,15 @@ English: Nine selectable offline faction backgrounds, persistent preferences, fi
 - 账号、赛季、模式、排序及概览刷新与指标移至右侧栏，中间显示战绩与图表。
 - 排行榜取消段位列。
 
+<a id="release-39"></a>
+
 ## PC 1.12 / Android 1.13
 
 - 首次启动默认字体改为 100%，保留已有字号设置。
 - PC 对手角色统计改为独立展开区，支持角色逐行查看。
 
-## 已实现功能
+## 更早版本与记录边界
 
-- 四模式、跨账号与跨赛季汇总、增量获取、重复记录合并及详情补齐。
-- 角色、组合、队友、对手统计，分数走势及三地区排行榜。
-- 玩家详情、头像、深浅主题、七档字号、本人 UID 显示与其他玩家 UID 隐藏。
+PC v1.11 及更早版本、Android v1.12 及更早版本没有保留下来的独立更新日志，无法可靠地给每项早期功能指定版本号。已确认的早期功能包括四模式统计、多次战绩去重与详情补齐、多账号／多赛季汇总、角色／队伍／队友／对手统计、天梯分数走势、三地区排行榜、角色头像、深浅主题、七档字号及其他玩家 UID 隐藏。
+
+本项目中曾单独制作的按键管理器、独立每周天梯工具不属于此应用的版本序列；角色周榜自 v1.45 起已整合到本应用。微信小程序迁移曾讨论，但当前源码没有已完成的小程序版本，因此不列为已发布功能。

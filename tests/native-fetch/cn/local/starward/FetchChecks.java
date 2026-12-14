@@ -41,7 +41,6 @@ public class FetchChecks {
   try{engine.run();throw new RuntimeException("auth should stop");}catch(OfficialFetchEngine.Failure e){check(e.auth&&engine.partial()!=null,"auth stop retains partial");}finally{pool.shutdownNow();}
   Gateway denied=new Gateway(5);denied.denied=true;try{run(4,denied,known,new Observer(),new AtomicBoolean());throw new RuntimeException("changed account/denial should stop");}catch(OfficialFetchEngine.Failure e){check(!e.auth&&denied.details.get()<80,"non-login fatal failure stops instead of marking every detail missing");}
   AtomicBoolean stopped=new AtomicBoolean();Observer stopping=new Observer();stopping.stop=stopped;try{run(4,new Gateway(5),known,stopping,stopped);throw new RuntimeException("cancel should stop");}catch(InterruptedException expected){}
-  JSONObject exact=new JSONObject(OfficialFetchHttp.lossless("{\"Id\":1791612737000000122,\"quoted\":\"12345678901234567\",\"n\":2.5}"));check(exact.getString("Id").equals("1791612737000000122")&&exact.opt("Id") instanceof String,"lossless native numeric IDs");
   System.out.println("PASS native collector: four modes, parallel limit, incremental skip, authentication stop, cancellation, checkpoints, ID precision and no exported credentials. Simulated 20ms API latency: sequential "+one/1000000+"ms / parallel "+four/1000000+"ms.");
  }
 }

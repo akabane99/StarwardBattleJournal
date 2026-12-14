@@ -18,6 +18,7 @@ profiles/
 browser-profile/
 ui-settings.json
 leaderboards.json
+weekly.json
 identity.json
 *.log
 *.tmp
@@ -59,3 +60,10 @@ password*.txt
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Additional personal archives and custom-background state
+user-data/
+battles.json
+before-import.json
+before-delete.json
+*.crop

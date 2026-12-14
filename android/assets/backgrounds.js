@@ -1,6 +1,6 @@
 /* Local artwork and one private custom image; independent of match archives. */
 (function(root){'use strict';
-const choices=[["babel","BABEL"],["nova","NOVA"],["aods","AODS"],["united-cities","THE UNITED CITIES"],["caesari","CAESARI"],["eden","EDEN"],["dongzhou","DONGZHOU"],["izumo","IZUMO"],["war-machine","WAR MACHINE"]],box=document.getElementById('backgroundChoice'),preview=document.getElementById('backgroundPreview');
+const choices=[["babel","BABLE"],["nova","NOVA"],["aods","AODS"],["united-cities","THE UNITED CITIES"],["caesari","CAESARI"],["eden","EDEN"],["dongzhou","DONGZHOU"],["izumo","IZUMO"],["war-machine","WAR MACHINE"]],box=document.getElementById('backgroundChoice'),preview=document.getElementById('backgroundPreview');
 preview.alt='背景预览';
 const ids=new Set([...choices.map(x=>x[0]),'custom']);let serial=0,importBusy=false;
 function normalize(id){return ids.has(id)?id:'none';}

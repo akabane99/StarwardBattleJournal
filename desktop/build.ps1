@@ -11,7 +11,7 @@ $icon=Join-Path $PSScriptRoot 'src/battle.ico'
 & $compiler /nologo /target:winexe /platform:anycpu /optimize+ /r:System.Web.Extensions.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Core.dll /r:System.Management.dll ('/win32icon:'+$icon) ('/out:'+(Join-Path $OutputDirectory '星之翼战绩分析.exe')) $sources
 if($LASTEXITCODE -ne 0){throw 'Desktop compilation failed.'}
 # Copy only distributable resources; never copy a running application's data or browser profile.
-foreach($resource in @('avatars','backgrounds')){
+foreach($resource in @('avatars','backgrounds','weekly')){
  $resourceRoot=Join-Path $PSScriptRoot ('assets/'+$resource)
  foreach($file in Get-ChildItem -LiteralPath $resourceRoot -Recurse -File){
   $relative=$file.FullName.Substring($resourceRoot.Length+1)

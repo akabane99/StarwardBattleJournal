@@ -2,7 +2,7 @@ using System;using System.Collections.Generic;using System.Drawing;using System.
 namespace XzyBattleStats {
  static class BackgroundCatalog {
   public static readonly string[] Ids={"none","babel","nova","aods","united-cities","caesari","eden","dongzhou","izumo","war-machine","custom"};
-  public static readonly string[] Names={"无背景","BABEL","NOVA","AODS","THE UNITED CITIES","CAESARI","EDEN","DONGZHOU","IZUMO","WAR MACHINE","自定义背景"};
+  public static readonly string[] Names={"无背景","BABLE","NOVA","AODS","THE UNITED CITIES","CAESARI","EDEN","DONGZHOU","IZUMO","WAR MACHINE","自定义背景"};
   public static string Normalize(string value){return Ids.Contains(value)?value:"none";}
   public static string FilePath(string folder,string id,bool dark){id=Normalize(id);return id=="none"||id=="custom"?null:Path.Combine(dark?folder:Path.Combine(folder,"light"),id+".jpg");}
  }
@@ -64,13 +64,116 @@ namespace XzyBattleStats {
   void AddTransparencySetting(FlowLayoutPanel tools){foreach(var item in new[]{new KeyValuePair<string,ComboBox>("浅色主题透明度（%）",lightTransparency),new KeyValuePair<string,ComboBox>("深色主题透明度（%）",darkTransparency)}){for(int n=0;n<=100;n+=5)item.Value.Items.Add(new Choice{Id=n.ToString(),Name=n+"%"});SelectTransparency(item.Value,30);tools.Controls.Add(FilterLabel(L10n.T(item.Key)));tools.Controls.Add(item.Value);}tools.Controls.Add(Fold(L10n.T("透明度说明"),new OutlineLabel{Text=L10n.T("透明度越高，背景越清楚；0% 为不透明，100% 为完全透明。仅调整界面底色，文字和头像保持清晰。"),Padding=new Padding(8)},90));EventHandler changed=delegate{if(!settingsReady)return;lightTransparencyValue=Transparency(Chosen(lightTransparency),30);darkTransparencyValue=Transparency(Chosen(darkTransparency),30);SaveSettings();foreach(Control c in Tree(this))c.Invalidate();};lightTransparency.SelectedIndexChanged+=changed;darkTransparency.SelectedIndexChanged+=changed;}
   string backgroundId="babel";string loadedBackgroundKey="";Image backdrop;readonly HashSet<Control> backgroundHooks=new HashSet<Control>();readonly Dictionary<Control,EditorOutline> editorOutlines=new Dictionary<Control,EditorOutline>();
   protected override void OnPaintBackground(PaintEventArgs e){base.OnPaintBackground(e);if(backdrop!=null)PaintBackdrop(this,e.Graphics,ClientRectangle,BackColor);}
-  void AddBackgroundSetting(FlowLayoutPanel tools){tools.Controls.Add(FilterLabel(L10n.T("背景图片")));backgroundChoice.Items.AddRange(BackgroundCatalog.Names.Select(s=>(object)L10n.T(s)).ToArray());backgroundChoice.SelectedIndex=0;tools.Controls.Add(backgroundChoice);tools.Controls.Add(customBackgroundButton);tools.Controls.Add(cropBackgroundButton);cropBackgroundButton.Click+=delegate{EditCustomBackground();};customBackgroundButton.Click+=delegate{ChooseCustomBackground();};tools.Controls.Add(Fold(L10n.T("自定义背景说明"),new OutlineLabel{Text=L10n.T("图片仅保存在本机，不会上传。导入后自动启用，深浅主题使用同一张自定义图片；可随时切回内置背景。重新选择图片会替换上次自定义背景。")+"\n"+L10n.T("支持 JPG、PNG、BMP、GIF 图片，最大 32 MB；会自动缩小至最长边 2048 像素并压缩保存，透明区域使用白底。"),Padding=new Padding(8)},170));backgroundChoice.SelectedIndexChanged+=delegate{if(!settingsReady)return;if(backgroundChoice.SelectedIndex<0)return;string selected=BackgroundCatalog.Ids[backgroundChoice.SelectedIndex];if(selected=="custom"&&!File.Exists(customBackgroundPath)){bool ready=settingsReady;settingsReady=false;backgroundChoice.SelectedIndex=Array.IndexOf(BackgroundCatalog.Ids,backgroundId);settingsReady=ready;ChooseCustomBackground();return;}backgroundId=selected;LoadBackground();SaveSettings();ApplyBackgroundSurfaces();};Resize+=delegate{if(settingsReady)foreach(Control c in Tree(this))c.Invalidate();};FormClosed+=delegate{if(backdrop!=null)backdrop.Dispose();};}
-  void LoadBackground(){cropBackgroundButton.Enabled=!customBackgroundBusy&&File.Exists(customBackgroundPath);string key=backgroundId+"|"+(dark?"dark":"light")+(backgroundId=="custom"&&File.Exists(customBackgroundPath)?"|"+File.GetLastWriteTimeUtc(customBackgroundPath).Ticks:"");if(loadedBackgroundKey==key&&(backgroundId=="none"||backdrop!=null))return;Image next=null;if(backgroundId!="none")try{string folder=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"backgrounds"),file=backgroundId=="custom"?customBackgroundPath:BackgroundCatalog.FilePath(folder,backgroundId,dark);if(backgroundId!="custom"&&!dark&&!File.Exists(file)){file=BackgroundCatalog.FilePath(folder,backgroundId,true);status.Text=L10n.T("浅色背景暂不可用，已使用同名深色背景。");}using(var source=Image.FromFile(file))next=new Bitmap(source);}catch{backgroundId="none";bool ready=settingsReady;settingsReady=false;backgroundChoice.SelectedIndex=0;settingsReady=ready;status.Text=L10n.T("背景图片无法读取，已使用默认背景。");}var old=backdrop;backdrop=next;loadedBackgroundKey=backgroundId=="none"?"none|"+(dark?"dark":"light"):key;if(old!=null)old.Dispose();}
+  void AddBackgroundSetting(FlowLayoutPanel tools){tools.Controls.Add(FilterLabel(L10n.T("背景图片")));backgroundChoice.Items.AddRange(BackgroundCatalog.Names.Select(s=>(object)L10n.T(s)).ToArray());backgroundChoice.SelectedIndex=0;tools.Controls.Add(backgroundChoice);tools.Controls.Add(customBackgroundButton);tools.Controls.Add(cropBackgroundButton);cropBackgroundButton.Click+=delegate{EditCustomBackground();};customBackgroundButton.Click+=delegate{ChooseCustomBackground();};tools.Controls.Add(Fold(L10n.T("自定义背景说明"),new OutlineLabel{Text=L10n.T("图片仅保存在本机，不会上传。导入后自动启用，深浅主题使用同一张自定义图片；可随时切回内置背景。重新选择图片会替换上次自定义背景。")+"\n"+L10n.T("支持 JPG、PNG、BMP、GIF 图片，最大 32 MB；会自动缩小至最长边 2048 像素并压缩保存，透明区域使用白底。"),Padding=new Padding(8)},170));backgroundChoice.SelectedIndexChanged+=delegate{if(!settingsReady)return;if(backgroundChoice.SelectedIndex<0)return;string selected=BackgroundCatalog.Ids[backgroundChoice.SelectedIndex];if(selected=="custom"&&!File.Exists(customBackgroundPath)){bool ready=settingsReady;settingsReady=false;backgroundChoice.SelectedIndex=Array.IndexOf(BackgroundCatalog.Ids,backgroundId);settingsReady=ready;ChooseCustomBackground();return;}backgroundId=selected;LoadBackground();SaveSettings();ApplyBackgroundSurfaces();};Resize+=delegate{if(settingsReady)foreach(Control c in Tree(this))c.Invalidate();};FormClosed+=delegate{if(backdrop!=null)backdrop.Dispose();ClearFactionLayout();};}
+  void LoadBackground(){cropBackgroundButton.Enabled=!customBackgroundBusy&&File.Exists(customBackgroundPath);string key=backgroundId+"|"+(dark?"dark":"light")+(backgroundId=="custom"&&File.Exists(customBackgroundPath)?"|"+File.GetLastWriteTimeUtc(customBackgroundPath).Ticks:"");if(loadedBackgroundKey==key&&(backgroundId=="none"||backdrop!=null))return;Image next=null;if(backgroundId!="none")try{string folder=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"backgrounds"),file=backgroundId=="custom"?customBackgroundPath:BackgroundCatalog.FilePath(folder,backgroundId,dark);if(backgroundId!="custom"&&!dark&&!File.Exists(file)){file=BackgroundCatalog.FilePath(folder,backgroundId,true);status.Text=L10n.T("浅色背景暂不可用，已使用同名深色背景。");}using(var source=Image.FromFile(file))next=new Bitmap(source);}catch{backgroundId="none";bool ready=settingsReady;settingsReady=false;backgroundChoice.SelectedIndex=0;settingsReady=ready;status.Text=L10n.T("背景图片无法读取，已使用默认背景。");}ClearFactionLayout();var old=backdrop;backdrop=next;loadedBackgroundKey=backgroundId=="none"?"none|"+(dark?"dark":"light"):key;if(old!=null)old.Dispose();}
   internal void PaintBackdrop(Control control,Graphics g,Rectangle rect,Color tint){if(rect.Width<=0||rect.Height<=0)return;var state=g.Save();try{g.SetClip(rect,CombineMode.Intersect);if(backdrop==null){using(var plain=new SolidBrush(tint))g.FillRectangle(plain,rect);return;}
     Point origin=PointToClient(control.PointToScreen(Point.Empty));using(var baseColor=new SolidBrush(dark?Color.FromArgb(33,29,22):Color.FromArgb(248,249,250)))g.FillRectangle(baseColor,rect);
-    float h=ClientSize.Height,w=h*backdrop.Width/backdrop.Height;float center=modernContent==null?ClientSize.Width/2f:modernContent.Left+modernContent.Width/2f;if(backgroundId=="custom"){float scale=Math.Max(ClientSize.Width/(float)backdrop.Width,ClientSize.Height/(float)backdrop.Height);w=backdrop.Width*scale;h=backdrop.Height*scale;center=ClientSize.Width/2f;}g.DrawImage(backdrop,new RectangleF(center-w/2-origin.X,(ClientSize.Height-h)/2-origin.Y,w,h));
+    if(backgroundId=="custom"||backdrop.Width!=841||backdrop.Height!=1870){
+     float scale=Math.Max(ClientSize.Width/(float)backdrop.Width,ClientSize.Height/(float)backdrop.Height);
+     float w=backdrop.Width*scale,h=backdrop.Height*scale;
+     g.DrawImage(backdrop,new RectangleF((ClientSize.Width-w)/2-origin.X,(ClientSize.Height-h)/2-origin.Y,w,h));
+    }else{
+     var layout=FactionLayout();
+     if(layout!=null)g.DrawImageUnscaled(layout,-origin.X,-origin.Y);
+    }
     int transparency=dark?darkTransparencyValue:lightTransparencyValue;using(var veil=new SolidBrush(Color.FromArgb((int)Math.Round(255*(100-transparency)/100d),tint.R,tint.G,tint.B)))g.FillRectangle(veil,rect);
    }finally{g.Restore(state);}}
-  void ApplyBackgroundSurfaces(){foreach(Control control in Tree(this)){if((control is Panel||control is TabPage)&&backgroundHooks.Add(control)){var surface=control;surface.Paint+=delegate(object sender,PaintEventArgs e){PaintBackdrop(surface,e.Graphics,surface.ClientRectangle,surface.BackColor);};}if((control is TextBoxBase||control is DateTimePicker)&&!editorOutlines.ContainsKey(control))editorOutlines[control]=new EditorOutline(control);control.Invalidate();}recordsCanvas.Surface=(g,c)=>PaintBackdrop(c,g,c.ClientRectangle,c.BackColor);scoreCanvas.Surface=recordsCanvas.Surface;}
+  Bitmap factionLayout;
+  Rectangle factionBounds;
+  void ClearFactionLayout(){if(factionLayout!=null)factionLayout.Dispose();factionLayout=null;}
+  // The bundled portraits share a frame. Keep the emblem proportional and
+  // extend only the non-illustrated side texture by reflection.
+  Bitmap FactionLayout(){
+   int width=ClientSize.Width,height=ClientSize.Height;
+   if(width<=0||height<=0)return null;
+   int contentWidth=modernContent==null?width:modernContent.Width;
+   int center=modernContent==null?width/2:modernContent.Left+contentWidth/2;
+   const int left=36,right=805,top=360,bottom=1420;
+   double scale=Math.Min(height*.76/(bottom-top),contentWidth*.95/(right-left));
+   int w=(int)Math.Round((right-left)*scale),h=(int)Math.Round((bottom-top)*scale);
+   if(w<=0||h<=0)return null;
+   int x=center-w/2,y=(height-h)/2;
+   var bounds=new Rectangle(x,y,w,h);
+   if(factionLayout!=null&&factionBounds==bounds&&factionLayout.Size==ClientSize)return factionLayout;
+   ClearFactionLayout();
+   factionBounds=bounds;
+   factionLayout=new Bitmap(width,height);
+   int[] srcY={0,180,top,bottom,1700,1870},dstY={0,height/12,y,y+h,height-height/12,height};
+   using(var g=Graphics.FromImage(factionLayout)){
+    g.PixelOffsetMode=PixelOffsetMode.Half;
+    for(int row=0;row<5;row++){
+     int sy=srcY[row],sh=srcY[row+1]-sy,dy=dstY[row],dh=dstY[row+1]-dy;
+     if(dh<=0)continue;
+     bool frame=row==0||row==4;
+     int inset=frame?150:left;
+     int outer=(int)Math.Round((inset-left)*scale);
+     int x1=x+outer,x2=x+w-outer;
+     g.DrawImage(backdrop,new Rectangle(x1,dy,x2-x1,dh),inset,sy,841-2*inset,sh,GraphicsUnit.Pixel);
+     int tile=frame?72:left;
+     for(int side=0;side<2;side++){
+      int edge=side==0?x1:x2;
+      var strip=new Rectangle(side==0?inset-tile:841-inset,sy,tile,sh);
+      using(var brush=new TextureBrush(backdrop,WrapMode.TileFlipX,strip)){
+       brush.TranslateTransform(edge-(side==0?tile*(float)scale:0),dy);
+       brush.ScaleTransform((float)scale,dh/(float)sh);
+       g.FillRectangle(brush,side==0?0:edge,dy,side==0?edge:width-edge,dh);
+      }
+     }
+    }
+   }
+   return factionLayout;
+  }
+  readonly HashSet<Control> backdropScrollHooks=new HashSet<Control>();
+  [DllImport("user32.dll")]static extern bool RedrawWindow(IntPtr hwnd,IntPtr rect,IntPtr region,uint flags);
+  const uint RDW_UPDATENOW=0x100,RDW_ALLCHILDREN=0x80;
+  // Invalidate BEFORE native scrolling so Windows cannot shift old background
+  // pixels into the next frame. Finish painting the visible children together.
+  sealed class BackdropScrollWindow:NativeWindow {
+   readonly NativeForm form;readonly Control viewport;
+   bool nativeScroll,pending;
+   public BackdropScrollWindow(NativeForm owner,Control control){
+    form=owner;viewport=control;
+    if(control.IsHandleCreated)AssignHandle(control.Handle);
+    control.HandleCreated+=delegate{AssignHandle(control.Handle);};
+    control.HandleDestroyed+=delegate{pending=false;ReleaseHandle();};
+    control.Disposed+=delegate{form.backdropScrollHooks.Remove(control);};
+    var scroll=control as ScrollableControl;
+    if(scroll!=null){
+     scroll.Scroll+=delegate{QueueRepaint();};
+     Point display=scroll.DisplayRectangle.Location;
+     scroll.Layout+=delegate{Point next=scroll.DisplayRectangle.Location;if(next==display)return;display=next;QueueRepaint();};
+    }
+    var grid=control as DataGridView;
+    if(grid!=null)grid.Scroll+=delegate{QueueRepaint();};
+    control.MouseWheel+=delegate{QueueRepaint();};
+   }
+   // Layout and programmatic scrolling can occur without a native message.
+   void QueueRepaint(){
+    if(nativeScroll||pending||form.backdrop==null||!viewport.IsHandleCreated||viewport.IsDisposed)return;
+    pending=true;
+    try{viewport.BeginInvoke(new MethodInvoker(delegate{
+     if(!pending)return;
+     pending=false;
+     if(viewport.IsHandleCreated&&!viewport.IsDisposed&&form.backdrop!=null)viewport.Invalidate(true);
+    }));}catch(InvalidOperationException){pending=false;}
+   }
+   protected override void WndProc(ref Message m){
+    const int WM_HSCROLL=0x114,WM_VSCROLL=0x115,WM_MOUSEWHEEL=0x20A,WM_MOUSEHWHEEL=0x20E;
+    if((m.Msg!=WM_HSCROLL&&m.Msg!=WM_VSCROLL&&m.Msg!=WM_MOUSEWHEEL&&m.Msg!=WM_MOUSEHWHEEL)||form.backdrop==null||nativeScroll){
+     base.WndProc(ref m);return;
+    }
+    nativeScroll=true;pending=false;
+    try{viewport.Invalidate(true);base.WndProc(ref m);}
+    finally{nativeScroll=false;}
+    if(viewport.IsHandleCreated&&!viewport.IsDisposed)
+     RedrawWindow(viewport.Handle,IntPtr.Zero,IntPtr.Zero,RDW_UPDATENOW|RDW_ALLCHILDREN);
+   }
+  }
+  void HookBackdropScroll(Control control){
+   var scroll=control as ScrollableControl;
+   if((scroll==null||!scroll.AutoScroll)&&!(control is DataGridView))return;
+   if(backdropScrollHooks.Add(control))new BackdropScrollWindow(this,control);
+  }
+  void ApplyBackgroundSurfaces(){foreach(Control control in Tree(this)){if((control is Panel||control is TabPage)&&backgroundHooks.Add(control)){var surface=control;surface.Paint+=delegate(object sender,PaintEventArgs e){PaintBackdrop(surface,e.Graphics,surface.ClientRectangle,surface.BackColor);};}HookBackdropScroll(control);if((control is TextBoxBase||control is DateTimePicker)&&!editorOutlines.ContainsKey(control))editorOutlines[control]=new EditorOutline(control);control.Invalidate();}recordsCanvas.Surface=(g,c)=>PaintBackdrop(c,g,c.ClientRectangle,c.BackColor);scoreCanvas.Surface=recordsCanvas.Surface;}
  }
 }

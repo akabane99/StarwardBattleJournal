@@ -17,6 +17,6 @@ async function refresh(force=false){const sequence=++refreshSequence;note('正�
  await boardsInFlight.get(k);render();if(sequence===refreshSequence)note('官网榜单读取完成。');
  }catch(e){render();if(sequence===refreshSequence)note('读取失败：'+e.message+(selectedBoard()?'；继续显示已缓存榜单。':'。'));}}
 function init(value){hooks=value;try{if(typeof Android.readRankCache==='function')cache=Ladder.validateCache(Battle.lossless(Android.readRankCache()));}catch(e){note('排行榜缓存未读取：'+e.message);}fillSeasons();$('rankRefresh').onclick=()=>refresh(true);for(const id of ['rankRegion','rankSeason'])$(id).onchange=()=>{render();refresh(false);};$('rankMode').onchange=()=>{hooks.selectMode(Number($('rankMode').value));render();refresh(false);};$('rankSearch').oninput=render;render();}
-function modeChanged(m){if(!hooks)return;if(m!==0)$('rankMode').value=m<20?'12':'22';render();if(!$('leaderboard').hidden)refresh(false);}
-root.LadderUi={init,render,open:()=>{render();refresh(false);},modeChanged};
+function modeChanged(m){if(!hooks)return;if(m!==0)$('rankMode').value=m<20?'12':'22';render();if(!$('leaderboard').hidden&&$('rankKind').value==='players')refresh(false);}
+root.LadderUi={request,init,render,open:()=>{render();refresh(false);},modeChanged};
 })(window);
