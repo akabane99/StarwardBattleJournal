@@ -9,6 +9,33 @@ header{padding:10px 10px 8px}header h1{margin:3px 0}main{padding:6px}.panel{padd
 
 .two{grid-template-columns:repeat(2,minmax(0,1fr))}label,input,select{min-width:0}input,select{max-width:100%}.stats{flex-wrap:wrap}.name{overflow-wrap:anywhere}
 
+/* Compare both characters in one row. Keep team combinations independent. */
+#pairList{container-type:inline-size}
+#pairList .card{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);
+  align-items:center;
+  gap:3px 5px;
+}
+#pairList .versus{display:flex;align-items:center;gap:6px;margin:0;color:var(--ink)}
+#pairList .vs{color:var(--muted);font-size:.9em;font-weight:700;font-style:italic}
+#pairList .roleLine,#pairList .rolePill{min-width:0;flex-wrap:nowrap}
+#pairList .rolePill b{white-space:normal;overflow-wrap:anywhere;text-wrap:balance;line-height:1.25}
+#pairList .stats{
+  grid-column:1/-1;
+  align-items:center;
+  font-variant-numeric:tabular-nums;
+  line-height:1.25;
+  gap:1px;
+  margin:0;
+}
+#pairList .stats b{margin-left:auto}
+#pairList .stats span{font-size:.92em;overflow-wrap:anywhere}
+@container (min-width:29em){
+  #pairList .card{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) 9.15em}
+  #pairList .stats{grid-column:auto;flex-direction:column-reverse;align-items:flex-end;text-align:right}
+}
+
 /* Each record keeps both teams on the same row at all font sizes. */
 .battleRecord{padding:9px 0}.recordHeader{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:6px;color:var(--muted);font-size:calc(10px * var(--font-scale,1))}.recordHeader time{font-variant-numeric:tabular-nums}
 .recordMatch{display:grid;grid-template-columns:minmax(0,1fr) minmax(64px,.85fr) minmax(0,1fr);align-items:stretch;gap:6px}.recordTeam{min-width:0;padding:6px;border-radius:7px;background:#f0f6fa}.recordEnemy{background:#fcf3f0}.recordSideLabel{font-weight:700;font-size:calc(12px * var(--font-scale,1));margin-bottom:5px}.recordEnemy .recordSideLabel{color:#a24f44}.recordMine .recordSideLabel{color:#286eac}.recordPlayer+.recordPlayer{margin-top:6px}.recordPlayerLabel,.recordUnknown{color:var(--muted);font-size:calc(10px * var(--font-scale,1))}.recordPlayerLabel{margin-bottom:3px}.recordPlayer .roleLine{display:flex;flex-direction:column;align-items:stretch;gap:4px}.recordPlayer .rolePill{display:flex;width:100%;min-width:0;white-space:normal;flex-wrap:nowrap;font-size:calc(12px * var(--font-scale,1))}.recordPlayer .rolePill b{min-width:0;overflow-wrap:anywhere}.recordPlayer .plus{display:none}.recordPlayer .avatarWrap{width:36px;height:36px}
