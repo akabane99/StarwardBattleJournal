@@ -1,13 +1,13 @@
 # 更新 GitHub 仓库
 
-目标仓库：[akabane99/StarwardBattleJournal](https://github.com/akabane99/StarwardBattleJournal)。当前导出对应 Windows v1.53.0／Android v1.53.0。
+目标仓库：[akabane99/StarwardBattleJournal](https://github.com/akabane99/StarwardBattleJournal)。当前导出对应 Windows v1.53.0／Android v1.53.1。
 
 ## 推荐：GitHub Desktop
 
 1. 在 GitHub Desktop 打开或克隆现有仓库。
 2. 将本导出包 **StarwardBattleJournal 文件夹里面的内容**复制到该本地仓库根目录。保留本地仓库自己的 .git 文件夹；不要把外层发布文件夹整体嵌套进仓库。
 3. 查看 Changes，确认没有账号战绩、缓存、浏览器登录资料、密钥或密码。文档、源代码、静态素材、合成测试应位于仓库根目录的对应位置。
-4. 提交说明可用“Release v1.53.0 with update checks for Windows and Android”，再执行 Push origin。
+4. 提交说明可用“Release Android v1.53.1”，再执行 Push origin。
 
 源码 ZIP 不包含 .git，因此不会带入原工作目录的提交信息或作者身份。
 
@@ -27,7 +27,7 @@
 git status --short
 git diff --stat
 git add .
-git commit -m "Release v1.53.0 with update checks for Windows and Android"
+git commit -m "Release Android v1.53.1"
 git push
 ```
 
@@ -35,16 +35,16 @@ git push
 
 ## 安装包上传 Releases
 
-源码仓库只放源码。创建或编辑对应的 v1.53.0 Release 时，将成品放到 **Attach binaries** 安装包区域，避免拖入 Markdown 正文编辑器。Release 正文可使用 [v1.53.0 发布说明](../CHANGELOG.md#release-153)。
+源码仓库只放源码。创建或编辑对应的 v1.53.1 Release 时，将成品放到 **Attach binaries** 安装包区域，避免拖入 Markdown 正文编辑器。Release 正文可使用 [v1.53.1 发布说明](../CHANGELOG.md#release-1531)。
 
 为使应用内检查更新能正确识别附件，按以下格式命名成品。
 
 - StarwardBattleJournal-Windows-v1.53.0.zip
-- StarwardBattleJournal-Android-v1.53.0.apk
+- StarwardBattleJournal-Android-v1.53.1.apk
 
 使用 v1.53.0 这类简单标签，发布为正式版。更新检查从 GitHub 返回的前 30 条 Release 中挑选当前平台版本号最高的已上传附件，跳过草稿和预发布。附件版本号允许两段或三段数字，可附加 -YYYYMMDD。两端版本不同时，分别按各自的实际版本命名，日期后缀不参与版本比较。
 
-每次发新版前，请递增 desktop/src/JournalRelease.cs 中的 AssemblyVersion 和 android/AndroidManifest.xml 中的 versionName、versionCode，并保留原安卓签名。发布正文会作为更新说明原文显示。构建方法见 [BUILD.md](BUILD.md)。
+按实际更新的平台递增版本。Windows 修改 desktop/src/JournalRelease.cs 中的 AssemblyVersion。Android 修改 android/AndroidManifest.xml 中的 versionName、versionCode，并保留原安卓签名。发布正文会作为更新说明原文显示。构建方法见 [BUILD.md](BUILD.md)。
 
 ## 导出内容
 

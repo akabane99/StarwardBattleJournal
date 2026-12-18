@@ -11,7 +11,7 @@
 | 平台 | 最新源码版本 | 运行与构建 |
 | --- | --- | --- |
 | Windows | **v1.53.0** | Windows Forms／.NET Framework；官网账号网页需要 Edge 或 Chrome。 |
-| Android | **v1.53.0**，versionCode **54** | Android 8.0 及以上；Java + WebView。 |
+| Android | **v1.53.1**，versionCode **55** | Android 8.0 及以上；Java + WebView。 |
 
 [Releases 下载与历史版本](https://github.com/akabane99/StarwardBattleJournal/releases) · [逐版本更新日志](CHANGELOG.md) · [源码构建](docs/BUILD.md) · [GitHub 上传说明](docs/PUBLISH.md)
 

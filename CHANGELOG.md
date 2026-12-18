@@ -1,10 +1,18 @@
 # 更新日志 / Changelog
 
-当前源码：**Windows v1.53.0 / Android v1.53.0（versionCode 54）**。
+当前源码：**Windows v1.53.0 / Android v1.53.1（versionCode 55）**。
 
 此前的逐版本日志从 **PC v1.12／Android v1.13** 到 **Android v1.51**。Windows 与 Android 曾独立迭代，以下按原记录标明实际更新的平台及另一端版本，不把两端版本号强行对应，也不补造缺失的发布日期。
 
 历史条目描述该版本当时的行为。后续改动以新版本及 [README](README.md) 为准，例如 v1.45 加入的周榜批量下载、搜索和导入导出控件已在 v1.48 移除。
+
+<a id="release-1531"></a>
+## v1.53.1 · Android
+
+- 「对手角色」中双方头像和角色名并排显示。空间充足时，胜率、场次和胜负数显示在右侧。窄屏或大字号下，统计数字移到下方。
+- 长角色名可以换行。筛选、排序和胜率计算方式保持不变。
+- 修复从 GitHub 源码构建 Android 时图标资源重名的问题，移除两份过时脚本。
+- Windows 继续使用 v1.53.0，无需重复安装。
 
 <a id="release-153"></a>
 ## v1.53.0 · Windows 与 Android
