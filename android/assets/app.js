@@ -64,6 +64,9 @@ function refreshHelpContext(){
 }
 function renderPairs(){const s=snapshot();if(!s)return;const mine=$('myRole').value,enemy=$('enemyRole').value,min=Math.max(1,Number($('pairMin').value)||1),rs=sorted(C.pairs(s,mode)).filter(r=>(!mine||r.Mine.Id===mine)&&(!enemy||r.Enemy.Id===enemy)&&r.Games>=min);$('pairNote').textContent=mode===0?'合计四模式：1v1 用本人阵容，2v2 用本人角色；同一对局同一对位只计一次。':mode<20?'双方阵容角色共同出现时的整场结果，每个角色每场计一次。':'只统计本人角色与敌方角色共同出现的整场结果，相同敌方角色每场计一次。';$('pairList').innerHTML='<div class="small">'+rs.length+' 个对位 · 显示前 '+Math.min(pairLimit,rs.length)+' 个</div>'+cards(rs,r=>'<div class="card">'+roleLine([r.Mine])+'<div class="versus"><span class="vs">VS</span>'+roleLine([r.Enemy])+'</div>'+badge(r)+'</div>',pairLimit);$('morePairs').hidden=rs.length<=pairLimit;}
 function renderTeams(){const s=snapshot();if(!s)return;const active=mode===0||mode>20;for(const id of ['teamMine','teamAlly','teamMate','teamMin','teamKind'])$(id).disabled=!active;if(!active){$('teamScope').textContent='队伍组合统计适用于 2v2 匹配和 2v2 天梯。';$('teamList').innerHTML='';$('moreTeams').hidden=true;return;}const filter={mine:$('teamMine').value,ally:$('teamAlly').value,mate:$('teamMate').value.trim()},versus=$('teamKind').value==='versus',rs=sorted(C.teams(s,mode,versus,filter)).filter(r=>r.Games>=Math.max(1,Number($('teamMin').value)||1)),valid=C.rows(s,mode).filter(C.hasTeam).length;$('teamScope').textContent=(mode===0?'合计 2v2 匹配 + 天梯；':'')+'完整双方组合 '+valid+' / '+C.rows(s,mode).length+' 场 · '+rs.length+' 个组合 · 两人顺序合并，双同角色保留';$('teamList').innerHTML=cards(rs,r=>'<div class="card">'+roleLine(r.Mine,true)+(versus?'<div class="versus">面对 '+roleLine(r.Enemy,true)+'</div>':'')+badge(r)+'</div>',teamLimit);$('moreTeams').hidden=rs.length<=teamLimit;}
+function formerNames(r){
+ return r.FormerNames.length?'<div class="formerNames">'+I18n.t('曾用名')+'：<span data-i18n-skip>'+esc(r.FormerNames.join('、'))+'</span></div>':'';
+}
 function renderOpponents(fill=true) {
  const s = snapshot(), box = $('opponentSelect');
  const stats = s ? C.opponents(s,mode) : [];
@@ -78,10 +81,10 @@ function renderOpponents(fill=true) {
  const selected = box.value;
  const search = $('opponentSearch').value.trim();
  const rows = sorted(stats.filter(r =>
-  (!selected || selected === '@opponent:' + r.Identity) && C.opponentNameMatches(r,search)
+  (!selected || selected === '@opponent:' + r.Identity) && C.playerNameMatches(r,search)
  ));
  $('opponentList').innerHTML=cards(rows,r=>'<article class="card"><b data-i18n-skip>'+esc(r.Name)+'</b>'+
-  (r.FormerNames.length?'<div class="formerNames">'+I18n.t('曾用名')+'：<span data-i18n-skip>'+esc(r.FormerNames.join('、'))+'</span></div>':'')+
+  formerNames(r)+
   '<div class="small">交手 '+r.Games+' 场 · 你 '+r.Wins+' 胜 / '+r.Losses+' 负 · 你的胜率 '+r.Rate+'</div><div>'+r.Roles.map(x=>roleLine([x.Role])+' · '+x.Games+' 场 / 你的胜率 '+x.Rate).join('<br>')+'</div></article>');
 }
 function exportOpponentCsv(){const s=snapshot();if(s)ExportFiles.start("星之翼-对手统计.csv","text/csv",{Kind:"opponents",Data:s,Mode:mode});}
@@ -94,9 +97,10 @@ function renderMates(){
   $('mateList').innerHTML='';
   return;
  }
- const {Total,Recorded,Players}=C.mateSummary(s,mode,input.value.trim());
+ const {Total,Recorded,Players}=C.mateSummary(s,mode);
+ const search=input.value.trim();
  $('mateScope').textContent=(mode===0?'合计 2v2 匹配 + 天梯；':'')+'队友记录 '+Recorded+' / '+Total+' 场。';
- $('mateList').innerHTML=cards(sorted(Players),r=>'<div class="card"><b class="name">'+esc(r.Name)+'</b>'+badge(r)+'<div class="muted">'+r.Roles.map(x=>roleLine([x.Role])+' · '+x.Games+' 场 / '+x.Rate).join('<br>')+'</div></div>');
+ $('mateList').innerHTML=cards(sorted(Players.filter(r=>C.playerNameMatches(r,search))),r=>'<div class="card"><b class="name" data-i18n-skip>'+esc(r.Name)+'</b>'+formerNames(r)+badge(r)+'<div class="muted">'+r.Roles.map(x=>roleLine([x.Role])+' · '+x.Games+' 场 / '+x.Rate).join('<br>')+'</div></div>');
 }
 function playerScore(p,mode){if(![12,22].includes(mode))return '';const before=Number.isSafeInteger(p?.ScoreBefore)?p.ScoreBefore:null,after=Number.isSafeInteger(p?.ScoreAfter)?p.ScoreAfter:null;return '<div class="recordPlayerScore">'+(before==null&&after==null?'分数未记录':(before??'—')+' → '+(after??'—'))+'</div>';}
 function recordPerson(p,mode,fallbackName,self=false){

@@ -1,13 +1,7 @@
 using System;using System.Collections.Generic;using System.Data;using System.Drawing;using System.Globalization;using System.Linq;using System.Windows.Forms;
 namespace XzyBattleStats {
 sealed class OpponentRole {public Role Role;public int Games,Wins;}
-sealed class Opponent {public string Identity,Uid,Name,Basis;public int Games,Wins;
- public string[] FormerNames;
- public string DisplayName{get{return FormerNames.Length==0?Name:Name+Environment.NewLine+L10n.T("曾用名")+"："+string.Join("、",FormerNames);}}
- public bool MatchesName(string query){
-  return string.IsNullOrEmpty(query)||Name.IndexOf(query,StringComparison.CurrentCultureIgnoreCase)>=0
-   ||FormerNames.Any(n=>n.IndexOf(query,StringComparison.CurrentCultureIgnoreCase)>=0);
- }
+sealed class Opponent : NamedPlayer {public string Basis,Identity;public int Games,Wins;
  public string Roles{get{return string.Join("；",RoleRows.Select(r=>r.Role.DisplayName+" "+r.Games+L10n.T(" 场 / 你的胜率 ")+(100.0*r.Wins/r.Games).ToString("0.0")+"%"));}}
  public List<OpponentRole> RoleRows=new List<OpponentRole>();}
 static class OpponentStats {
@@ -23,13 +17,14 @@ static class OpponentStats {
    if(games.Count==0)continue;
    var uid=(games[0].Player.Uid??"").Trim();
    // Keep the latest known name across modes, without adding games from other modes.
-   var names=history.OrderByDescending(x=>x.Battle.Start).ThenBy(x=>x.Battle.Id,StringComparer.Ordinal)
-    .Select(x=>(x.Player.Name??"").Trim()).Where(n=>n.Length>0&&n!=uid).Distinct(StringComparer.Ordinal).ToList();
+   var recent=history.OrderByDescending(x=>x.Battle.Start).ThenBy(x=>x.Battle.Id,StringComparer.Ordinal)
+    .Select(x=>x.Player.Name);
    var opponent=new Opponent{
-    Identity=history.Key,Uid=uid,Name=names.FirstOrDefault()??L10n.T("未知昵称"),FormerNames=names.Skip(1).ToArray(),
+    Identity=history.Key,Uid=uid,
     Basis=string.IsNullOrWhiteSpace(uid)?L10n.T("昵称识别"):L10n.T("账号识别"),
     Games=games.Count,Wins=games.Count(x=>x.Battle.Result=="win")
    };
+   opponent.SetNames(recent);
    if(!string.IsNullOrEmpty(filter)&&!(filter.StartsWith("@opponent:")?opponent.Identity==filter.Substring(10):opponent.MatchesName(filter)))continue;
    opponent.RoleRows=games.SelectMany(x=>x.Player.Roles.GroupBy(r=>r.Id).Select(z=>new{Role=z.First(),Win=x.Battle.Result=="win"}))
     .GroupBy(x=>x.Role.Id).OrderByDescending(x=>x.Count())

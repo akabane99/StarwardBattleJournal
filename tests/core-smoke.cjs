@@ -38,7 +38,32 @@ const history={Battles:[
 const filtered=C.mateSummary(history,22,'旧名');
 assert.equal(filtered.Total,5);
 assert.equal(filtered.Recorded,3);
-assert.deepStrictEqual(filtered.Players.map(p=>p.Games),[1,1]);
+assert.deepStrictEqual(filtered.Players.map(p=>[p.Name,p.FormerNames,p.Games]),[['新名',['旧名'],2],['旧名',[],1]]);
+assert.deepEqual(C.mates(history,22,'新名'),filtered.Players.slice(0,1));
+const ally=(Start,AllyName,Mode=22,ViewGameCode='XZY',AllyUid='88001')=>({
+ ...match,Start,AllyName,Mode,ViewGameCode,AllyUid,Result:Start===1?'win':'loss'
+});
+const allies={Battles:[
+ ally(1,'BlueSTAR'),ally(6,'最新昵称',21),ally(3,'BlueSTAR'),ally(2,'早期昵称'),
+ ally(4,'最新昵称'),ally(5,'最近旧名'),ally(7,'88001'),ally(8,'  '),
+ ally(9,'另一区服',22,'JP'),ally(10,'其他队友',22,'XZY','88002'),
+ ally(11,'独立甲',22,'XZY',''),ally(12,'独立乙',22,'XZY','')
+]};
+const renamedMate=C.mates(allies,22,'star');
+assert.equal(renamedMate.length,1);
+const mate=renamedMate[0];
+assert.equal(mate.Name,'最新昵称');
+assert.deepEqual(mate.FormerNames,['最近旧名','BlueSTAR','早期昵称']);
+assert.equal(mate.Games,7);
+assert.equal(mate.Wins,1);
+assert.equal(mate.Roles[0].Games,7);
+assert.deepEqual(C.mates(allies,22,'最新'),renamedMate);
+assert.equal(C.mates(allies,0,'star')[0].Games,8);
+assert.equal(C.mates(allies,21,'star')[0].Games,1);
+assert.equal(C.mates(allies,22).length,5);
+assert.deepEqual(C.mates(allies,22,'@mate:'+mate.Identity),renamedMate);
+assert.equal(C.mateChoices(allies,22)[0].Name,'最新昵称');
+assert.equal(C.mates(allies,11).length,0);
 assert.deepStrictEqual(C.mates(history,22,'a').map(p=>[p.Name,p.Games]),[['新名',2]]);
 assert.deepStrictEqual(C.mateSummary(history,22,'无匹配'),{Total:5,Recorded:3,Players:[]});
 const stats=C.opponents(scope,22);

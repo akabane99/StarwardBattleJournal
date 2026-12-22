@@ -12,7 +12,22 @@ namespace XzyBattleStats {
     sealed class Pair {public Role Mine,Enemy;public int Games,Wins;}
     sealed class TeamPair {public List<Role> Mine,Enemy;public int Games,Wins;}
     sealed class TeammateRole {public Role Role;public int Games,Wins;}
-    sealed class Teammate {public string Uid,Name,Basis,Identity,GameCode;public int Games,Wins;public string Roles{get{return string.Join("；",RoleRows.Select(r=>r.Role.DisplayName+" "+r.Games+L10n.T(" 场 / ")+(100.0*r.Wins/r.Games).ToString("0.0")+"%"));}}
+    abstract class NamedPlayer {
+        public string Uid,Name;
+        public void SetNames(IEnumerable<string> newestFirst){
+            var seen=new HashSet<string>(StringComparer.Ordinal);
+            var names=newestFirst.Select(n=>(n??"").Trim()).Where(n=>n.Length>0&&n!=Uid&&seen.Add(n)).ToList();
+            Name=names.FirstOrDefault()??L10n.T("未知昵称");
+            FormerNames=names.Skip(1).ToArray();
+        }
+        public string[] FormerNames;
+        public string DisplayName{get{return FormerNames.Length==0?Name:Name+Environment.NewLine+L10n.T("曾用名")+"："+string.Join("、",FormerNames);}}
+        public bool MatchesName(string query){
+         return string.IsNullOrEmpty(query)||Name.IndexOf(query,StringComparison.CurrentCultureIgnoreCase)>=0
+          ||FormerNames.Any(n=>n.IndexOf(query,StringComparison.CurrentCultureIgnoreCase)>=0);
+        }
+    }
+    sealed class Teammate : NamedPlayer {public string Basis,Identity,GameCode;public int Games,Wins;public string Roles{get{return string.Join("；",RoleRows.Select(r=>r.Role.DisplayName+" "+r.Games+L10n.T(" 场 / ")+(100.0*r.Wins/r.Games).ToString("0.0")+"%"));}}
         public List<TeammateRole> RoleRows=new List<TeammateRole>();}
     sealed class Choice {public string Id,Name;public override string ToString(){return Name;}}
     static class Stats {
@@ -33,7 +48,7 @@ namespace XzyBattleStats {
         public static List<Pair> Pairs(Snapshot s,int mode){var map=new Dictionary<string,Pair>();foreach(var b in s.Battles.Where(b=>(mode==0||b.Mode==mode)&&b.DetailStatus=="ok"))foreach(var mine in b.MyRoles.GroupBy(r=>r.Id).Select(g=>g.First()))foreach(var enemy in b.EnemyRoles.GroupBy(r=>r.Id).Select(g=>g.First())){string key=J.Json.Serialize(new[]{mine.Id,enemy.Id});Pair p;if(!map.TryGetValue(key,out p)){p=new Pair{Mine=mine,Enemy=enemy};map[key]=p;}p.Games++;if(b.Result=="win")p.Wins++;}return map.Values.OrderByDescending(p=>p.Games).ThenBy(p=>p.Mine.DisplayName).ToList();}
         public static bool HasTeam(Battle b){return b.Mode>20&&b.TeamDetailStatus=="ok"&&b.MyTeamRoles.Count==2&&b.EnemyTeamRoles.Count==2;}
         public static string TeamName(IEnumerable<Role> roles){return string.Join(" + ",roles.OrderBy(r=>r.Id,StringComparer.Ordinal).Select(r=>r.DisplayName));}
-        public static string MateKey(Battle b){return J.Json.Serialize(new[]{b.ViewGameCode??"",string.IsNullOrWhiteSpace(b.AllyUid)?"name":"uid",string.IsNullOrWhiteSpace(b.AllyUid)?b.AllyName:b.AllyUid});}public static bool MatchesMate(Battle b,string filter){return string.IsNullOrEmpty(filter)||(filter.StartsWith("@mate:")?MateKey(b)==filter.Substring(6):b.AllyUid==filter||b.AllyName==filter);}public static List<Battle> TeamBattles(Snapshot s,int mode,string mine="",string ally="",string uid=""){
+        public static string MateKey(Battle b){return J.Json.Serialize(new[]{b.ViewGameCode??"",string.IsNullOrWhiteSpace(b.AllyUid)?"name":"uid",string.IsNullOrWhiteSpace(b.AllyUid)?b.AllyName:b.AllyUid.Trim()});}public static bool MatchesMate(Battle b,string filter){return string.IsNullOrEmpty(filter)||(filter.StartsWith("@mate:")?MateKey(b)==filter.Substring(6):b.AllyUid==filter||b.AllyName==filter);}public static List<Battle> TeamBattles(Snapshot s,int mode,string mine="",string ally="",string uid=""){
             return s.Battles.Where(b=>(mode==0||b.Mode==mode)&&HasTeam(b)&&(mine==""||b.MyRoles.Any(r=>r.Id==mine))&&(ally==""||b.AllyRoles.Any(r=>r.Id==ally))&&MatchesMate(b,uid)).ToList();
         }
         public static List<TeamPair> Teams(Snapshot s,int mode,bool versus,string mine="",string ally="",string uid=""){
@@ -44,7 +59,24 @@ namespace XzyBattleStats {
             }return map.Values.OrderByDescending(p=>p.Games).ThenBy(p=>TeamName(p.Mine)).ThenBy(p=>TeamName(p.Enemy)).ToList();
         }
         public static List<Teammate> Teammates(Snapshot s,int mode,string uid=""){
-            return s.Battles.Where(b=>(mode==0||b.Mode==mode)&&b.Mode>20&&b.DetailStatus=="ok"&&(!string.IsNullOrWhiteSpace(b.AllyUid)||!string.IsNullOrWhiteSpace(b.AllyName))&&MatchesMate(b,uid)).GroupBy(MateKey).Select(g=>new Teammate{Identity=g.Key,GameCode=g.First().ViewGameCode,Uid=g.First().AllyUid??"",Basis=!string.IsNullOrWhiteSpace(g.First().AllyUid)?"UID":L10n.T("昵称"),Name=g.OrderByDescending(b=>b.Start).Select(b=>b.AllyName).FirstOrDefault(n=>!string.IsNullOrWhiteSpace(n))??L10n.T("未知昵称"),Games=g.Count(),Wins=g.Count(b=>b.Result=="win"),RoleRows=g.SelectMany(b=>b.AllyRoles.Select(r=>new{Role=r,Win=b.Result=="win"})).GroupBy(x=>x.Role.Id).OrderByDescending(x=>x.Count()).Select(x=>new TeammateRole{Role=x.First().Role,Games=x.Count(),Wins=x.Count(y=>y.Win)}).ToList()}).OrderByDescending(t=>t.Games).ThenBy(t=>t.Uid).ToList();
+            var result=new List<Teammate>();
+            var battles=s.Battles.Where(b=>b.Mode>20&&b.DetailStatus=="ok"&&
+                (!string.IsNullOrWhiteSpace(b.AllyUid)||!string.IsNullOrWhiteSpace(b.AllyName)));
+            foreach(var history in battles.GroupBy(MateKey)){
+                var games=history.Where(b=>mode==0||b.Mode==mode).ToList();
+                if(games.Count==0)continue;
+                var first=games[0];
+                var mate=new Teammate{Identity=history.Key,GameCode=first.ViewGameCode,Uid=(first.AllyUid??"").Trim(),
+                    Basis=!string.IsNullOrWhiteSpace(first.AllyUid)?"UID":L10n.T("昵称"),
+                    Games=games.Count,Wins=games.Count(b=>b.Result=="win")};
+                mate.SetNames(history.OrderByDescending(b=>b.Start).ThenBy(b=>b.Id,StringComparer.Ordinal).Select(b=>b.AllyName));
+                if(!string.IsNullOrEmpty(uid)&&!(uid.StartsWith("@mate:")?mate.Identity==uid.Substring(6):mate.Uid==uid||mate.MatchesName(uid)))continue;
+                mate.RoleRows=games.SelectMany(b=>b.AllyRoles.Select(r=>new{Role=r,Win=b.Result=="win"}))
+                    .GroupBy(x=>x.Role.Id).OrderByDescending(x=>x.Count())
+                    .Select(x=>new TeammateRole{Role=x.First().Role,Games=x.Count(),Wins=x.Count(y=>y.Win)}).ToList();
+                result.Add(mate);
+            }
+            return result.OrderByDescending(t=>t.Games).ThenBy(t=>t.Uid).ToList();
         }
         static object ReadDocument(string path,string oversized){
             if(new FileInfo(path).Length>64*1024*1024)throw new Exception(L10n.T(oversized));
@@ -113,7 +145,7 @@ namespace XzyBattleStats {
             var content=new Panel();content.Controls.Add(mateRoles);content.Controls.Add(mateRoleName);
             mateRoleFold=(FoldPanel)Fold(L10n.T("队友角色与胜率（选中队友后展开）"),content,250,DockStyle.Bottom);page.Controls.Add(mateRoleFold);
             page.Layout+=delegate{if(mateRoleFold.Open){int available=page.ClientSize.Height-page.Controls.Cast<Control>().Where(c=>c!=mateRoleFold&&(c.Dock==DockStyle.Top||c.Dock==DockStyle.Bottom)).Sum(c=>c.Height);int height=Math.Min(Math.Max(30,available-60),30+Math.Max(70,Math.Min(250,(available-30)/2)));if(mateRoleFold.Height!=height)mateRoleFold.Height=height;}};
-            var header=new Panel{Dock=DockStyle.Top,Height=82};var filters=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(5),WrapContents=false};filters.Controls.Add(FilterLabel(L10n.T("队友昵称（完整匹配）")));filters.Controls.Add(mateUid);filters.Controls.Add(Action(L10n.T("清除筛选"),()=>mateUid.Clear()));header.Controls.Add(filters);mateScope.Dock=DockStyle.Bottom;mateScope.Height=38;mateScope.Padding=new Padding(5);mateScope.ForeColor=Color.SlateGray;header.Controls.Add(mateScope);page.Controls.Add(header);
+            var header=new Panel{Dock=DockStyle.Top,Height=82};var filters=new FlowLayoutPanel{Dock=DockStyle.Top,Height=44,Padding=new Padding(5),WrapContents=false};filters.Controls.Add(FilterLabel(L10n.T("搜索昵称")));filters.Controls.Add(mateUid);filters.Controls.Add(Action(L10n.T("清除筛选"),()=>mateUid.Clear()));header.Controls.Add(filters);mateScope.Dock=DockStyle.Bottom;mateScope.Height=38;mateScope.Padding=new Padding(5);mateScope.ForeColor=Color.SlateGray;header.Controls.Add(mateScope);page.Controls.Add(header);
             teammates.CurrentCellChanged+=delegate{if(!bindingMateRows)RenderMateRoles();};teammates.Sorted+=delegate{if(!bindingMateRows)RenderMateRoles();};return page;
         }
         protected override bool ShowWithoutActivation{get{return preview;}}
@@ -212,7 +244,7 @@ namespace XzyBattleStats {
         }
         void RenderMates(){
             var previous=SelectedMate();string previousIdentity=previous==null?"":previous.Identity;var table=new DataTable();table.Columns.Add(L10n.T("队友昵称"));foreach(string c in new[]{L10n.T("共同场数"),L10n.T("胜"),L10n.T("负")})table.Columns.Add(c,typeof(int));table.Columns.Add(L10n.T("胜率"),typeof(double));bool active=data!=null&&(mode==0||mode>20);mateUid.Enabled=active;var displayed=new List<Teammate>();
-            if(active){string filter=mateUid.Text.Trim();var all=ModeMates();displayed=filter.Length==0?all:Stats.Teammates(data,mode,filter);foreach(var t in displayed)table.Rows.Add(t.Name,t.Games,t.Wins,t.Games-t.Wins,100.0*t.Wins/t.Games);int known=all.Sum(t=>t.Games),total=data.Battles.Count(b=>(mode==0||b.Mode==mode));mateScope.Text=L10n.T("队友记录：")+known+" / "+total+L10n.T(" 场。");}else mateScope.Text=L10n.T("请选择 2v2 匹配或 2v2 天梯；这里统计你与各队友共同参加的对局。");
+            if(active){string filter=mateUid.Text.Trim();var all=ModeMates();displayed=filter.Length==0?all:all.Where(t=>t.MatchesName(filter)).ToList();foreach(var t in displayed)table.Rows.Add(t.DisplayName,t.Games,t.Wins,t.Games-t.Wins,100.0*t.Wins/t.Games);int known=all.Sum(t=>t.Games),total=data.Battles.Count(b=>(mode==0||b.Mode==mode));mateScope.Text=L10n.T("队友记录：")+known+" / "+total+L10n.T(" 场。");}else mateScope.Text=L10n.T("请选择 2v2 匹配或 2v2 天梯；这里统计你与各队友共同参加的对局。");
             bindingMateRows=true;try{mateSourceTable=table;mateDisplayRows=displayed;BindSorted(teammates,table,L10n.T("共同场数"));float[] weights={150,80,55,55,70};for(int i=0;i<weights.Length;i++)teammates.Columns[i].FillWeight=weights[i];foreach(DataGridViewRow row in teammates.Rows){var view=row.DataBoundItem as DataRowView;if(view==null||view.Row.Table!=table)continue;int index=table.Rows.IndexOf(view.Row);if(index>=0&&index<displayed.Count&&displayed[index].Identity==previousIdentity){teammates.CurrentCell=row.Cells[L10n.T("队友昵称")];break;}}}finally{bindingMateRows=false;}RenderMateRoles();
         }
         void RenderPairs(){var table=new DataTable();foreach(string c in new[]{L10n.T("我方角色"),L10n.T("敌方阵容角色")})table.Columns.Add(c);foreach(string c in new[]{L10n.T("样本场数"),L10n.T("胜"),L10n.T("负")})table.Columns.Add(c,typeof(int));table.Columns.Add(L10n.T("胜率"),typeof(double));string id=Chosen(mine),enemy=Chosen(pairEnemy);if(data!=null)foreach(var p in Stats.Pairs(data,mode).Where(p=>(id==""||p.Mine.Id==id)&&(enemy==""||p.Enemy.Id==enemy)&&p.Games>=minimum.Value))table.Rows.Add(p.Mine.DisplayName,p.Enemy.DisplayName,p.Games,p.Wins,p.Games-p.Wins,100.0*p.Wins/p.Games);BindSorted(pairs,table,L10n.T("样本场数"));}

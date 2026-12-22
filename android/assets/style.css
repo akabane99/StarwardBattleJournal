@@ -9,8 +9,8 @@ header{padding:10px 10px 8px}header h1{margin:3px 0}main{padding:6px}.panel{padd
 
 .two{grid-template-columns:repeat(2,minmax(0,1fr))}label,input,select{min-width:0}input,select{max-width:100%}.stats{flex-wrap:wrap}.name{overflow-wrap:anywhere}
 
-#opponentList .card{overflow-wrap:anywhere}
-#opponentList .formerNames{color:var(--muted);font-size:.92em;line-height:1.5;margin:2px 0}
+#mateList .card,#opponentList .card{overflow-wrap:anywhere}
+.formerNames{color:var(--muted);font-size:.92em;line-height:1.5;margin:2px 0}
 
 /* Compare both characters in one row. Keep team combinations independent. */
 #pairList{container-type:inline-size}
