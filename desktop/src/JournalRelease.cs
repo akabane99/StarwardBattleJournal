@@ -9,7 +9,7 @@ using System.Diagnostics;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-[assembly: System.Reflection.AssemblyVersion("1.53.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.54.0.0")]
 namespace XzyBattleStats {
  sealed class JournalRelease {
   public const string Page="https://github.com/akabane99/StarwardBattleJournal/releases";

@@ -38,7 +38,7 @@ namespace XzyBattleStats {
       Interlocked.Increment(ref calls);
       worker=Thread.CurrentThread.ManagedThreadId;
       if(scenario=="offline")throw new System.Net.WebException();
-      return JournalRelease.Select("["+Release(scenario=="same"?JournalRelease.Current:"1.54.0")+"]");
+      return JournalRelease.Select("["+Release(scenario=="same"?JournalRelease.Current:new Version(JournalRelease.Installed.Major,JournalRelease.Installed.Minor+1,0).ToString())+"]");
      };
      typeof(NativeForm).GetField("data",flags).SetValue(f,Stats.Decode(demo));
      typeof(NativeForm).GetMethod("Render",flags).Invoke(f,null);

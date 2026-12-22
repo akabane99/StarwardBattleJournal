@@ -1,4 +1,4 @@
-星之翼战绩分析 · Windows v1.53.0
+星之翼战绩分析 · Windows v1.54.0
 
 解压完整文件夹，运行“星之翼战绩分析.exe”。保留 avatars 和 backgrounds 目录和官网指南、助手、刷新脚本。
 
