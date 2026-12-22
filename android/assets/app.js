@@ -76,11 +76,13 @@ function renderOpponents(fill=true) {
   if (options.some(r => r.Value === selected)) box.value = selected;
  }
  const selected = box.value;
- const search = $('opponentSearch').value.trim().toLocaleLowerCase();
+ const search = $('opponentSearch').value.trim();
  const rows = sorted(stats.filter(r =>
-  (!selected || selected === '@opponent:' + r.Identity) && (!search || r.Name.toLocaleLowerCase().includes(search))
+  (!selected || selected === '@opponent:' + r.Identity) && C.opponentNameMatches(r,search)
  ));
- $('opponentList').innerHTML=cards(rows,r=>'<article class="card"><b>'+esc(r.Name)+'</b><div class="small">交手 '+r.Games+' 场 · 你 '+r.Wins+' 胜 / '+r.Losses+' 负 · 你的胜率 '+r.Rate+'</div><div>'+r.Roles.map(x=>roleLine([x.Role])+' · '+x.Games+' 场 / 你的胜率 '+x.Rate).join('<br>')+'</div></article>');
+ $('opponentList').innerHTML=cards(rows,r=>'<article class="card"><b data-i18n-skip>'+esc(r.Name)+'</b>'+
+  (r.FormerNames.length?'<div class="formerNames">'+I18n.t('曾用名')+'：<span data-i18n-skip>'+esc(r.FormerNames.join('、'))+'</span></div>':'')+
+  '<div class="small">交手 '+r.Games+' 场 · 你 '+r.Wins+' 胜 / '+r.Losses+' 负 · 你的胜率 '+r.Rate+'</div><div>'+r.Roles.map(x=>roleLine([x.Role])+' · '+x.Games+' 场 / 你的胜率 '+x.Rate).join('<br>')+'</div></article>');
 }
 function exportOpponentCsv(){const s=snapshot();if(s)ExportFiles.start("星之翼-对手统计.csv","text/csv",{Kind:"opponents",Data:s,Mode:mode});}
 function renderMates(){

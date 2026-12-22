@@ -48,6 +48,27 @@ assert.deepStrictEqual(stats.map(r=>r.Identity),originalOrder);
 assert.deepStrictEqual(choices,C.opponentChoices(scope,22));
 assert.deepStrictEqual(choices.map(c=>c.Name),['同名玩家（同名 1）','同名玩家（同名 2）']);
 assert.deepStrictEqual(choices.map(c=>C.opponents(scope,22,c.Value).map(r=>r.Uid)),[['1'],['2']]);
+// Alias history crosses modes, never identities, and does not change the game count.
+const encounter=(start,name,mode=22,uid='88001',region='XZY')=>{
+ const p={Uid:uid,Name:name,Roles:[]};
+ return {Id:String(start),Start:start,Mode:mode,ViewGameCode:region,Result:'win',EnemyTeamPlayers:[p,p]};
+};
+const renamed={GameCode:'XZY',Battles:[
+ encounter(1,'First'),encounter(5,'现在',11),encounter(4,'First'),encounter(2,'现在'),
+ encounter(3,'旧名'),encounter(6,'  '),encounter(7,'88001'),encounter(8,'其他区',22,'88001','JP'),
+ encounter(9,'First',22,'88002'),encounter(10,'First',22,'  '),encounter(11,'其他人',22,'  ')
+]};
+const hits=C.opponents(renamed,22,'旧名');
+assert.equal(hits.length,1);
+assert.equal(hits[0].Name,'现在');
+assert.deepEqual(hits[0].FormerNames,['First','旧名']);
+assert.equal(hits[0].Games,6);
+assert.equal(hits[0].Wins,6);
+assert.equal(C.opponents(renamed,0,'旧名')[0].Games,7);
+assert.equal(C.opponents(renamed,11,'first')[0].Games,1);
+assert.equal(C.opponents(renamed,22,'first').length,3);
+assert.equal(C.opponents(renamed,22,'88001').length,0);
+assert(C.opponents(renamed,22).filter(r=>r.Name!=='现在').every(r=>!r.FormerNames.length));
 assert(C.rows(demo,21).every(b=>b.ScoreAfter==null));
 assert(!C.csv(demo,'mates',true).includes('UID'));
 assert(C.scoreSeries(demo,22).length>0);

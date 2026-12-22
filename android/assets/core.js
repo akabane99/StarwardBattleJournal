@@ -112,8 +112,36 @@ function scoreCsv(s){
  return '\ufeff'+lines.map(r=>r.map(v=>{let t=String(v);if(typeof v==='string'&&/^[=+\-@\t\r]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';}).join(',')).join('\r\n');
 }
 
-function opponentKey(b,p,region){return JSON.stringify([b.ViewGameCode||region||'',p.Uid?'uid':'name',p.Uid||p.Name||'']);}
-function opponents(s,m,filter=''){const groups=new Map();for(const b of rows(s,m)){const uniquePlayers=new Map((b.EnemyTeamPlayers||[]).filter(p=>p.Uid||p.Name).map(p=>[opponentKey(b,p,s.GameCode),p]));for(const [identity,p] of uniquePlayers){if(!groups.has(identity))groups.set(identity,[]);groups.get(identity).push({Player:p,Result:b.Result,Start:b.Start,Id:b.Id});}}return [...groups].map(([Identity,bs])=>{bs.sort((a,b)=>b.Start-a.Start||a.Id.localeCompare(b.Id));const p=bs[0].Player;return {...counts(bs),Identity,Uid:p.Uid,Name:bs.find(x=>x.Player.Name)?.Player.Name||'未知昵称',Basis:p.Uid?'UID':'昵称',Roles:group(bs.flatMap(b=>unique(b.Player.Roles).map(role=>({...b,role}))),x=>x.role.Id,x=>({Role:x.role}))};}).filter(r=>!filter||(filter.startsWith('@opponent:')?r.Identity===filter.slice(10):r.Name.toLocaleLowerCase().includes(filter.toLocaleLowerCase()))).sort((a,b)=>b.Games-a.Games||a.Name.localeCompare(b.Name));}
+function opponentKey(b,p,region){const uid=text(p.Uid).trim();return JSON.stringify([b.ViewGameCode||region||'',uid?'uid':'name',uid||p.Name||'']);}
+function opponentNameMatches(row,query){
+ const key=query.toLocaleLowerCase();
+ return !key||row.Name.toLocaleLowerCase().includes(key)||row.FormerNames.some(n=>n.toLocaleLowerCase().includes(key));
+}
+function opponents(s,m,filter=''){
+ const groups=new Map();
+ // Names span the selected seasons. Only encounters in the chosen mode count toward the stats.
+ for(const b of s.Battles){
+  const uniquePlayers=new Map((b.EnemyTeamPlayers||[]).filter(p=>text(p.Uid).trim()||text(p.Name).trim()).map(p=>[opponentKey(b,p,s.GameCode),p]));
+  for(const [identity,p] of uniquePlayers){
+   if(!groups.has(identity))groups.set(identity,[]);
+   groups.get(identity).push({Player:p,Result:b.Result,Start:b.Start,Id:b.Id,Mode:b.Mode});
+  }
+ }
+ const result=[];
+ for(const [Identity,history] of groups){
+  if(m!==0&&!history.some(b=>b.Mode===m))continue;
+  history.sort((a,b)=>b.Start-a.Start||a.Id.localeCompare(b.Id));
+  const bs=m===0?history:history.filter(b=>b.Mode===m);
+  const Uid=text(history[0].Player.Uid).trim();
+  const names=history.map(x=>text(x.Player.Name).trim()).filter(n=>n&&n!==Uid);
+  const [Name='未知昵称',...FormerNames]=new Set(names);
+  const row={Identity,Uid,Name,FormerNames,Basis:Uid?'UID':'昵称'};
+  if(filter&&!(filter.startsWith('@opponent:')?Identity===filter.slice(10):opponentNameMatches(row,filter)))continue;
+  const Roles=group(bs.flatMap(b=>unique(b.Player.Roles).map(role=>({...b,role}))),x=>x.role.Id,x=>({Role:x.role}));
+  result.push({...counts(bs),...row,Roles});
+ }
+ return result.sort((a,b)=>b.Games-a.Games||a.Name.localeCompare(b.Name));
+}
 function opponentChoices(s,m,stats=opponents(s,m)){return playerChoices(stats,'@opponent:');}
-root.Battle={removeSources,opponents,opponentKey,opponentChoices,aggregate,mateKey,matchesMate,mateChoices,copy,label,modes,lossless,decode,validate,key,combine,empty,archiveValidate,importFiles,importText,rows,rate,counts,roles,pairs,teams,mateSummary,mates,hasTeam,teamName,coverage,csv,sortStats,scoreSeries,scoreCsv,beijingDate};if(typeof module!=='undefined')module.exports=root.Battle;
+root.Battle={removeSources,opponents,opponentNameMatches,opponentKey,opponentChoices,aggregate,mateKey,matchesMate,mateChoices,copy,label,modes,lossless,decode,validate,key,combine,empty,archiveValidate,importFiles,importText,rows,rate,counts,roles,pairs,teams,mateSummary,mates,hasTeam,teamName,coverage,csv,sortStats,scoreSeries,scoreCsv,beijingDate};if(typeof module!=='undefined')module.exports=root.Battle;
 })(typeof window==='undefined'?globalThis:window);

@@ -85,5 +85,22 @@ namespace XzyBattleStats {static class SmokeChecks {
   Check(conflict&&Directory.GetFiles(cache,"*.json").Length==1&&File.ReadAllText(saved)==original,"cross-account conflict must stop before writes");
   Console.WriteLine("PASS merge isolation, detail completion, batch counters, conflict before writes.");
  }
- static void Main(string[] args){try{var s=Stats.Decode(args[0]);Check(s.Demo&&s.Uid.StartsWith("DEMO")&&s.Battles.Count==32,"synthetic fixture only");foreach(int mode in Stats.Modes)Check(s.Battles.Count(b=>b.Mode==mode)==8,"four independent modes");CheckDecode(s);CheckMerge(s);var merged=Merge.Combine(s,s);Check(merged.Data.Battles.Count==32,"repeat import does not duplicate records");Check(Stats.Teammates(s,0).Sum(x=>x.Games)==16,"teammate total excludes 1v1");Check(OpponentStats.Rows(s,0).Sum(x=>x.Games)==48,"each opponent counted per battle");Check(Stats.Teammates(s,0).All(t=>t.RoleRows.Sum(r=>r.Games)==t.Games),"teammate role totals");Check(s.Battles.Where(b=>b.Mode==11||b.Mode==21).All(b=>!b.ScoreAfter.HasValue),"matching is not a ranked score");Check(!Stats.TeammateCsv(s,true).Contains("UID"),"teammate CSV hides IDs");Console.WriteLine("PASS synthetic desktop fixture, four modes, repeat merge, teammate/character/opponent counts, ranked score semantics and CSV privacy.");}catch(Exception e){Console.Error.WriteLine(e.Message);Environment.ExitCode=1;}}
+ static void CheckOpponentNames(){
+  var data=new Snapshot{GameCode="XZY"};
+  Action<int,string,int,string,string> add=(start,name,mode,uid,region)=>{
+   var player=new Player{Uid=uid,Name=name};
+   data.Battles.Add(new Battle{Start=start,Id=start.ToString(),Mode=mode,ViewGameCode=region,
+    Result="win",EnemyTeamPlayers=new List<Player>{player,player}});
+  };
+  add(1,"First",22,"88001","XZY");add(5,"现在",11,"88001","XZY");add(4,"First",22,"88001","XZY");
+  add(2,"现在",22,"88001","XZY");add(3,"旧名",22,"88001","XZY");add(6,"  ",22,"88001","XZY");
+  add(7,"88001",22,"88001","XZY");add(8,"其他区",22,"88001","JP");add(9,"First",22,"88002","XZY");
+  add(10,"First",22,"","XZY");add(11,"其他人",22,"","XZY");
+  var row=OpponentStats.Rows(data,22,"旧名").Single();
+  Check(row.Name=="现在"&&row.FormerNames.SequenceEqual(new[]{"First","旧名"}),"ordered unique opponent names");
+  Check(row.Games==6&&row.Wins==6&&OpponentStats.Rows(data,0,"旧名").Single().Games==7,"mode-specific opponent counts");
+  Check(OpponentStats.Rows(data,11,"first").Single().Games==1&&OpponentStats.Rows(data,22,"first").Count==3,"name search and separate identities");
+  Check(!row.DisplayName.Contains("88001")&&OpponentStats.Rows(data,22,"88001").Count==0,"opponent UID hidden");
+ }
+ static void Main(string[] args){try{CheckOpponentNames();var s=Stats.Decode(args[0]);Check(s.Demo&&s.Uid.StartsWith("DEMO")&&s.Battles.Count==32,"synthetic fixture only");foreach(int mode in Stats.Modes)Check(s.Battles.Count(b=>b.Mode==mode)==8,"four independent modes");CheckDecode(s);CheckMerge(s);var merged=Merge.Combine(s,s);Check(merged.Data.Battles.Count==32,"repeat import does not duplicate records");Check(Stats.Teammates(s,0).Sum(x=>x.Games)==16,"teammate total excludes 1v1");Check(OpponentStats.Rows(s,0).Sum(x=>x.Games)==48,"each opponent counted per battle");Check(Stats.Teammates(s,0).All(t=>t.RoleRows.Sum(r=>r.Games)==t.Games),"teammate role totals");Check(s.Battles.Where(b=>b.Mode==11||b.Mode==21).All(b=>!b.ScoreAfter.HasValue),"matching is not a ranked score");Check(!Stats.TeammateCsv(s,true).Contains("UID"),"teammate CSV hides IDs");Console.WriteLine("PASS synthetic desktop fixture, four modes, repeat merge, teammate/character/opponent counts, ranked score semantics and CSV privacy.");}catch(Exception e){Console.Error.WriteLine(e.Message);Environment.ExitCode=1;}}
 }}
