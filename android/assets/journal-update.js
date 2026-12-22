@@ -11,13 +11,18 @@
   error:['检查失败，请检查网络后重试，或打开发布页。','接続を確認して再試行するか、公開ページを開いてください。'],
   open:['无法打开链接，请检查默认浏览器。','ブラウザーの設定を確認してください。']
  };
- let result=null,openFailed=false;
+ const startup=el('startupUpdate'),notice=el('updateNotice');
+ let result=null,openFailed=false,automatic=false;
  function render(){
   const ja=I18n.language()==='ja',state=result&&result.state;
   const version=window.Android&&Android.currentVersion?Android.currentVersion():'';
   el('installedVersion').textContent=(ja?'ソフトウェア更新　現在 v':'软件更新　当前 v')+(version||'—');
   check.textContent=ja?'更新を確認':'检查更新';
   check.disabled=state==='checking';
+  el('startupLabel').textContent=ja?'起動時に更新を確認':'启动时自动检查更新';
+  el('newVersion').textContent=state==='newer'?messages.newer[ja?1:0]+' v'+result.number:'';
+  el('viewUpdate').textContent=ja?'詳細を見る':'查看更新';
+  el('laterUpdate').textContent=ja?'後で':'稍后';
   download.textContent=ja?'APK をダウンロード':'下载 APK';
   download.hidden=state!=='newer';
   page.textContent=ja?'公開ページ':'发布页';
@@ -30,20 +35,45 @@
   el('releaseResult').textContent=[status,...info,openFailed?messages.open[ja?1:0]:''].filter(Boolean).join(' · ');
  }
  window.JournalUpdate={
-  finish(data){result=data;openFailed=false;render();},
+  finish(data){
+   const show=automatic&&startup.checked&&data.state==='newer';
+   notice.hidden=!show||!el('data').hidden;
+   result=automatic&&!startup.checked?null:data;
+   automatic=false;
+   openFailed=false;
+   render();
+  },
   openError(){openFailed=true;render();}
  };
- check.onclick=()=>{
+ function query(auto){
   if(check.disabled)return;
   notes.open=false;
-  window.JournalUpdate.finish({state:'checking'});
+  notice.hidden=true;
+  automatic=auto;
+  result={state:'checking'};
+  openFailed=false;
+  render();
   try{Android.checkRelease();}catch(e){window.JournalUpdate.finish({state:'error'});}
+ }
+ check.onclick=()=>query(false);
+ startup.onchange=()=>{
+  if(!startup.checked)notice.hidden=true;
+  Android.setStartupUpdate(startup.checked);
  };
+ el('laterUpdate').onclick=()=>{notice.hidden=true;};
+ const settings=document.querySelector('nav [data-tab="data"]');
+ settings.addEventListener('click',()=>{notice.hidden=true;});
+ el('viewUpdate').onclick=()=>settings.click();
  function open(download){
   try{Android.openRelease(download);}catch(e){window.JournalUpdate.openError();}
  }
  download.onclick=()=>{if(result&&result.state==='newer')open(true);};
  page.onclick=()=>open(false);
  document.addEventListener('languagechange',render);
- document.addEventListener('DOMContentLoaded',render);
+ document.addEventListener('DOMContentLoaded',()=>{
+  render();
+  if(!window.Android||!Android.getStartupUpdate||!Android.checkRelease)return;
+  startup.checked=Android.getStartupUpdate();
+  if(startup.checked)query(true);
+ },{once:true});
 })();

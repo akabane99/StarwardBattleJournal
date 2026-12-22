@@ -9,7 +9,7 @@ namespace XzyBattleStats {
  static class JournalUpdateChecks {
   static void Check(bool ok,string message){if(!ok)throw new Exception(message);}
   static string Asset(string name){
-   return "{\"name\":\""+name+"\",\"state\":\"uploaded\",\"size\":1000,\"browser_download_url\":\""+JournalRelease.Page+"/download/v2/"+name+"\"}";
+   return "{\"name\":\""+name+"\",\"state\":\"uploaded\",\"size\":5000000,\"browser_download_url\":\""+JournalRelease.Page+"/download/v2/"+name+"\"}";
   }
   static string Release(string version){
    return "{\"tag_name\":\"v2\",\"assets\":["+Asset("StarwardBattleJournal-Windows-v"+version+".zip")+"]}";
@@ -18,6 +18,56 @@ namespace XzyBattleStats {
    Console.OutputEncoding=System.Text.Encoding.UTF8;
    Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
    try{Run(args);}catch(Exception ex){Console.Error.WriteLine(ex);Environment.ExitCode=1;}
+  }
+  static void Capture(Form f,string path){
+   Application.DoEvents();
+   using(var img=new Bitmap(f.Width,f.Height)){
+    f.DrawToBitmap(img,new Rectangle(0,0,f.Width,f.Height));img.Save(path);
+   }
+  }
+  // Run in a fresh test output directory, with no existing settings or real account data.
+  static void TestStartup(string demo,string output){
+   var settings=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"ui-settings.json");
+   Check(!File.Exists(settings),"Use a fresh test directory");
+   var flags=BindingFlags.Instance|BindingFlags.NonPublic;
+   int ui=Thread.CurrentThread.ManagedThreadId;
+   foreach(string scenario in new[]{"newer","same","offline","later","disabled"}){
+    using(var f=new NativeForm(false,null,null)){
+     int calls=0,worker=0;
+     f.StartupUpdateSource=delegate{
+      Interlocked.Increment(ref calls);
+      worker=Thread.CurrentThread.ManagedThreadId;
+      if(scenario=="offline")throw new System.Net.WebException();
+      return JournalRelease.Select("["+Release(scenario=="same"?JournalRelease.Current:"1.54.0")+"]");
+     };
+     typeof(NativeForm).GetField("data",flags).SetValue(f,Stats.Decode(demo));
+     typeof(NativeForm).GetMethod("Render",flags).Invoke(f,null);
+     f.ShowInTaskbar=false;f.StartPosition=FormStartPosition.Manual;f.Location=new Point(-32000,-32000);
+     f.Show();Application.DoEvents();
+     Func<string,Control> find=name=>f.Controls.Find(name,true).Single();
+     var button=find("checkUpdate");
+     var end=DateTime.UtcNow.AddSeconds(5);
+     while(!button.Enabled&&DateTime.UtcNow<end){Application.DoEvents();Thread.Sleep(10);}
+     Application.DoEvents();
+     Check(button.Enabled&&worker!=ui&&calls==(scenario=="disabled"?0:1),"background check "+scenario);
+     Check(find("updateNotice").Visible==(scenario=="newer"||scenario=="later"),"notice "+scenario);
+     var option=(CheckBox)find("startupUpdate");
+     Check(option.Checked==(scenario!="disabled"),"persisted setting");
+     if(scenario=="newer"){
+      Capture(f,Path.Combine(output,"Windows-startup.png"));
+      ((Button)find("viewUpdate")).PerformClick();Application.DoEvents();
+      Check(!find("updateNotice").Visible&&find("updateDownload").Visible&&calls==1,"view without second check");
+      Capture(f,Path.Combine(output,"Windows-settings.png"));
+     }
+     if(scenario=="later"){
+      ((Button)find("laterUpdate")).PerformClick();
+      Check(!find("updateNotice").Visible&&!button.Visible,"later");
+      option.Checked=false;
+     }
+     f.Close();
+    }
+   }
+   Console.WriteLine("PASS Windows background check, review, dismissal, offline, same and opt-out");
   }
   static void Run(string[] args){
    string newer=Release("1.100.0-20261214");
@@ -30,6 +80,7 @@ namespace XzyBattleStats {
    Console.WriteLine("PASS Windows update selection");
    if(args.Length<2)return;
    Application.EnableVisualStyles();
+   if(args.Length==3&&args[0]=="--startup"){TestStartup(args[1],args[2]);return;}
    var flags=BindingFlags.Instance|BindingFlags.NonPublic;
    using(var f=new NativeForm(false,null,null)){
     typeof(NativeForm).GetField("data",flags).SetValue(f,Stats.Decode(args[0]));

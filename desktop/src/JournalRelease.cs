@@ -79,6 +79,11 @@ namespace XzyBattleStats {
  }
 
  sealed partial class NativeForm {
+  // Only the first interactive window gets a startup source. Previews and language restarts stay offline.
+  internal Func<JournalRelease> StartupUpdateSource;
+  readonly CheckBox startupUpdate=new CheckBox{Name="startupUpdate",Checked=true,AutoSize=true};
+  readonly FlowLayoutPanel updateNotice=new FlowLayoutPanel{Name="updateNotice",Dock=DockStyle.Top,
+   AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Visible=false,Padding=new Padding(6,2,6,2)};
   void AddUpdateSettings(FlowLayoutPanel settings){
    bool ja=L10n.Language=="ja";
    var row=new FlowLayoutPanel{Name="updateRow",AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Margin=Padding.Empty};
@@ -87,6 +92,23 @@ namespace XzyBattleStats {
    var status=new OutlineLabel{Name="updateResult",AutoSize=false,Width=540,Height=44,Visible=false,Padding=new Padding(0,2,0,4)};
    var actions=new FlowLayoutPanel{AutoSize=true,AutoSizeMode=AutoSizeMode.GrowAndShrink,Visible=false,Margin=new Padding(0,0,0,8)};
    JournalRelease latest=null;
+   startupUpdate.Text=ja?"起動時に更新を確認":"启动时自动检查更新";
+   startupUpdate.CheckedChanged+=delegate{
+    if(!startupUpdate.Checked)updateNotice.Visible=false;
+    if(settingsReady)SaveSettings();
+   };
+   var message=FilterLabel("");
+   message.Name="newVersion";
+   message.Padding=new Padding(0,10,10,0);
+   var view=Action(ja?"詳細を見る":"查看更新",()=>{
+    updateNotice.Visible=false;
+    modernTabs.SelectedTab=(TabPage)settings.Parent;
+    settings.AutoScrollPosition=Point.Empty;
+   });
+   view.Name="viewUpdate";
+   var later=Action(ja?"後で":"稍后",()=>updateNotice.Visible=false);
+   later.Name="laterUpdate";
+   updateNotice.Controls.AddRange(new Control[]{message,view,later});
    var download=Action(ja?"ZIP をダウンロード":"下载 Windows ZIP",()=>{
     if(latest!=null&&latest.Available)Process.Start(new ProcessStartInfo(latest.Url){UseShellExecute=true});
    });
@@ -103,15 +125,14 @@ namespace XzyBattleStats {
    });
    actions.Controls.AddRange(new Control[]{download,notes,page});
    var check=new OutlineButton{Name="checkUpdate",Text=ja?"更新を確認":"检查更新",AutoSize=true,FlatStyle=FlatStyle.Flat,Padding=new Padding(10,4,10,4)};
-   check.Click+=delegate{
+   Action<bool> query=async automatic=>{
     if(!check.Enabled)return;
-    check.Enabled=false;actions.Visible=false;
+    check.Enabled=false;actions.Visible=false;updateNotice.Visible=false;
     status.Text=ja?"GitHub を確認中…":"正在检查 GitHub 发布版本…";
     status.Visible=true;latest=null;
-    Task.Run(delegate {
     string error=ja?"確認できません。接続を確認して再試行してください。":"检查失败，请检查网络后重试，或打开发布页。";
     try{
-     latest=JournalRelease.Fetch();
+     latest=await Task.Run(automatic?StartupUpdateSource:JournalRelease.Fetch);
      error=ja?"Windows 版が見つかりません。":"暂未找到 Windows 正式版安装包。";
     }catch(WebException ex){
      using(var http=ex.Response as HttpWebResponse){
@@ -120,8 +141,8 @@ namespace XzyBattleStats {
      }
     }catch(Exception){ /* Network or invalid response. Leave the release page accessible. */ }
     if(IsDisposed||check.IsDisposed)return;
-    try{check.BeginInvoke((System.Action)delegate{
-    if(check.IsDisposed||IsDisposed)return;
+    check.Enabled=true;
+    if(automatic&&!startupUpdate.Checked){status.Visible=false;latest=null;return;}
     download.Visible=latest!=null&&latest.Available;
     notes.Visible=latest!=null&&latest.Notes.Length>0;
     if(latest==null)status.Text=error;
@@ -131,12 +152,18 @@ namespace XzyBattleStats {
      status.Text=state+"   ·   GitHub v"+latest.Number+(latest.Date==""?"":"   ·   "+latest.Date)+"   ·   "+(latest.Size/1048576.0).ToString("0.##")+" MB";
     }
     actions.Visible=true;
-    check.Enabled=true;
-    });}catch(InvalidOperationException){ /* Form closed while checking. */ }
-    });
+    if(automatic&&latest!=null&&latest.Available&&modernTabs.SelectedTab!=settings.Parent){
+     message.Text=(ja?"新版あり":"发现新版本")+" v"+latest.Number;
+     updateNotice.Visible=true;
+    }
+   };
+   check.Click+=delegate{query(false);};
+   settings.VisibleChanged+=delegate{if(settings.Visible)updateNotice.Visible=false;};
+   Shown+=delegate{
+    if(!preview&&startupUpdate.Checked&&StartupUpdateSource!=null)query(true);
    };
    row.Controls.AddRange(new Control[]{title,check});
-   settings.Controls.AddRange(new Control[]{row,status,actions});
+   settings.Controls.AddRange(new Control[]{row,startupUpdate,status,actions});
    System.Action fit=delegate{
     int w=Math.Max(220,settings.ClientSize.Width-52);
     row.MaximumSize=actions.MaximumSize=new Size(w,0);status.Width=w;

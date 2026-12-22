@@ -53,6 +53,8 @@ public class BattleActivity extends Activity {
     private JournalUpdate update;
     private class Bridge {
         @JavascriptInterface public String currentVersion() { return installedVersion(); }
+        @JavascriptInterface public boolean getStartupUpdate() { return getSharedPreferences("display",MODE_PRIVATE).getBoolean("startup-update",true); }
+        @JavascriptInterface public void setStartupUpdate(boolean value) { getSharedPreferences("display",MODE_PRIVATE).edit().putBoolean("startup-update",value).apply(); }
         @JavascriptInterface public void checkRelease() {
             if (!checkingRelease.compareAndSet(false,true)) return;
             if (update == null) update = new JournalUpdate(installedVersion());
